@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SW3 Shield — Digital Arrest Protection</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+/* ─────────────────────────────────────────────
+   DESIGN TOKENS
+───────────────────────────────────────────── */
+:root {
+  --bg:          #08091a;
+  --bg2:         #0d1120;
+  --bg3:         #121828;
+  --card:        #141d2f;
+  --card2:       #1a2440;
+  --border:      rgba(255,255,255,0.06);
+  --border2:     rgba(255,255,255,0.12);
+  --text:        #e2e6f0;
+  --text2:       #7e8aa3;
+  --text3:       #3e4860;
+  --accent:      #3b82f6;
+  --accent-dim:  rgba(59,130,246,0.15);
+  --safe:        #22c55e;
+  --safe-bg:     rgba(34,197,94,0.08);
+  --safe-bd:     rgba(34,197,94,0.22);
+  --warn:        #f59e0b;
+  --warn-bg:     rgba(245,158,11,0.08);
+  --warn-bd:     rgba(245,158,11,0.22);
+  --danger:      #ef4444;
+  --danger-bg:   rgba(239,68,68,0.08);
+  --danger-bd:   rgba(239,68,68,0.25);
+  --r: 10px;
+  --r2: 14px;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ─────────────────────────────────────────────
+   SCROLLBAR
+───────────────────────────────────────────── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg2); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+/* ─────────────────────────────────────────────
+   NAV
+───────────────────────────────────────────── */
+.nav {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(8,9,26,0.92);
+  backdrop-filter: blur(12px);
+  position: sticky; top: 0; z-index: 200;
+}
+.nav-brand {
+  display: flex; align-items: center; gap: 10px;
+  font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800;
+  letter-spacing: -0.5px; color: var(--text);
+}
+.shield-icon {
+  width: 32px; height: 32px; background: var(--accent);
+  border-radius: 8px; display: flex; align-items: center; justify-content: center;
+}
+.shield-icon svg { width: 17px; height: 17px; }
+.nav-status {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 12px; color: var(--safe);
+  background: var(--safe-bg); border: 1px solid var(--safe-bd);
+  padding: 5px 12px; border-radius: 20px;
+}
+.pulse-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--safe);
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.8)} }
+
+.nav-tabs {
+  display: flex; gap: 4px;
+}
+.nav-tab {
+  padding: 7px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
+  cursor: pointer; border: none; background: transparent; color: var(--text2);
+  transition: all .15s;
+}
+.nav-tab:hover { color: var(--text); background: var(--card2); }
+.nav-tab.active { color: var(--text); background: var(--card2); }
+
+.nav-right {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.btn-tel-mini {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--accent); color: #fff; font-size: 12px; font-weight: 500;
+  padding: 8px 14px; border-radius: var(--r); text-decoration: none;
+  border: none; font-family: 'DM Sans', sans-serif; cursor: pointer;
+  transition: opacity .15s; white-space: nowrap;
+}
+.btn-tel-mini:hover { opacity: .85; }
+
+.demo-strip {
+  font-size: 11px; color: var(--text2); line-height: 1.45;
+  padding: 8px 12px; background: rgba(59,130,246,0.08);
+  border-bottom: 1px solid var(--border); border-left: 3px solid var(--accent);
+}
+
+.engine-badge {
+  font-size: 10px; color: var(--text3); padding: 8px 10px;
+  background: var(--bg3); border-radius: 8px; border: 1px solid var(--border);
+  line-height: 1.4;
+}
+
+.call-demo-banner {
+  grid-column: 1 / -1;
+  font-size: 12px; color: #fcd34d; background: var(--warn-bg);
+  border: 1px solid var(--warn-bd); border-radius: var(--r);
+  padding: 12px 16px; margin-bottom: 16px; line-height: 1.5;
+}
+.call-demo-banner strong { color: #fde68a; }
+
+.fab-1930 {
+  position: fixed; bottom: 88px; left: 20px; z-index: 998;
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px; border-radius: var(--r2);
+  background: var(--accent); color: #fff; font-size: 13px; font-weight: 500;
+  text-decoration: none; font-family: 'DM Sans', sans-serif;
+  box-shadow: 0 8px 24px rgba(59,130,246,0.35); transition: opacity .15s;
+}
+.fab-1930:hover { opacity: .9; }
+@media (max-width: 760px) {
+  .fab-1930 { bottom: 72px; left: 12px; font-size: 12px; padding: 10px 14px; }
+}
+
+.alert-btns-wrap { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.alert-btns-row { display: flex; gap: 10px; width: 100%; }
+.btn-alert-helpline {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 13px; background: var(--accent); color: #fff;
+  border: none; border-radius: var(--r); font-family: 'DM Sans', sans-serif;
+  font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer;
+  transition: opacity .15s;
+}
+.btn-alert-helpline:hover { opacity: .85; }
+
+/* ─────────────────────────────────────────────
+   VIEWS
+───────────────────────────────────────────── */
+.view { display: none; padding: 28px 24px; max-width: 960px; margin: 0 auto; width: 100%; }
+.view.active { display: block; }
+
+/* ─────────────────────────────────────────────
+   DASHBOARD VIEW
+───────────────────────────────────────────── */
+.dash-hero {
+  background: var(--card);
+  border: 1px solid var(--border2);
+  border-radius: var(--r2);
+  padding: 28px;
+  margin-bottom: 20px;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 20px; flex-wrap: wrap;
+}
+.dash-score-ring {
+  width: 96px; height: 96px; flex-shrink: 0;
+  position: relative; display: flex; align-items: center; justify-content: center;
+}
+.dash-score-ring svg { position: absolute; top:0;left:0; transform: rotate(-90deg); }
+.dash-score-num {
+  font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: var(--safe);
+  position: relative; z-index: 1; line-height: 1;
+}
+.dash-score-lbl { font-size: 10px; color: var(--text2); margin-top: 2px; text-align: center; }
+.dash-hero-text h2 {
+  font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; margin-bottom: 4px;
+}
+.dash-hero-text p { font-size: 13px; color: var(--text2); line-height: 1.6; max-width: 400px; }
+.dash-hero-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--safe-bg); border: 1px solid var(--safe-bd);
+  color: var(--safe); font-size: 11px; font-weight: 500;
+  padding: 4px 10px; border-radius: 20px; margin-top: 8px;
+}
+
+.stats-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px;
+}
+.stat-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--r);
+  padding: 18px 20px;
+}
+.stat-card .num {
+  font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; line-height: 1;
+  margin-bottom: 4px;
+}
+.stat-card .lbl { font-size: 12px; color: var(--text2); }
+.stat-card.danger-card { border-color: var(--danger-bd); background: var(--danger-bg); }
+.stat-card.danger-card .num { color: var(--danger); }
+.stat-card.warn-card { border-color: var(--warn-bd); background: var(--warn-bg); }
+.stat-card.warn-card .num { color: var(--warn); }
+.stat-card.safe-card { border-color: var(--safe-bd); background: var(--safe-bg); }
+.stat-card.safe-card .num { color: var(--safe); }
+
+.section-title {
+  font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+  letter-spacing: 0.04em; color: var(--text2); text-transform: uppercase;
+  margin-bottom: 12px; margin-top: 4px;
+}
+
+.log-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 28px; }
+.log-item {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: var(--r); padding: 14px 16px;
+  display: flex; align-items: center; gap: 12px;
+}
+.log-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+}
+.log-dot.danger { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+.log-dot.warn   { background: var(--warn);   box-shadow: 0 0 6px var(--warn); }
+.log-dot.safe   { background: var(--safe);   box-shadow: 0 0 6px var(--safe); }
+.log-body { flex: 1; }
+.log-title { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+.log-sub   { font-size: 11px; color: var(--text2); }
+.log-time  { font-size: 11px; color: var(--text3); }
+
+.tips-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tip-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--r);
+  padding: 16px;
+}
+.tip-tag {
+  font-size: 10px; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--accent); background: var(--accent-dim); padding: 3px 8px;
+  border-radius: 4px; display: inline-block; margin-bottom: 8px;
+}
+.tip-card h4 { font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+.tip-card p  { font-size: 12px; color: var(--text2); line-height: 1.5; }
+
+.helpline-banner {
+  background: linear-gradient(135deg, rgba(59,130,246,0.12), rgba(59,130,246,0.04));
+  border: 1px solid rgba(59,130,246,0.25); border-radius: var(--r2);
+  padding: 20px 24px; margin-top: 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+}
+.helpline-info h3 { font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.helpline-info p  { font-size: 12px; color: var(--text2); line-height: 1.5; }
+.btn-helpline {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--accent); color: #fff; font-family: 'DM Sans', sans-serif;
+  font-size: 14px; font-weight: 500; padding: 11px 22px;
+  border-radius: var(--r); border: none; cursor: pointer; text-decoration: none;
+  transition: opacity .15s; white-space: nowrap;
+}
+.btn-helpline:hover { opacity: .85; }
+
+/* ─────────────────────────────────────────────
+   CHAT GUARD VIEW
+───────────────────────────────────────────── */
+.chat-layout {
+  display: grid; grid-template-columns: 1fr 360px; gap: 20px; align-items: start;
+}
+.chat-panel {
+  background: var(--card); border: 1px solid var(--border2);
+  border-radius: var(--r2); overflow: hidden; display: flex; flex-direction: column;
+  height: 600px;
+}
+.chat-header {
+  padding: 14px 18px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 10px;
+}
+.chat-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--card2); border: 1px solid var(--border2);
+  display: flex; align-items: center; justify-content: center; font-size: 14px;
+}
+.chat-contact { flex: 1; }
+.chat-contact-name { font-size: 14px; font-weight: 500; }
+.chat-contact-status { font-size: 11px; color: var(--safe); }
+.chat-scanning-badge {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 10px; color: var(--accent); background: var(--accent-dim);
+  padding: 4px 9px; border-radius: 20px; border: 1px solid rgba(59,130,246,0.2);
+}
+
+.chat-messages {
+  flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 6px;
+}
+
+.msg-bubble {
+  max-width: 78%; padding: 10px 14px; border-radius: 14px;
+  font-size: 13px; line-height: 1.55; position: relative;
+}
+.msg-in  { background: var(--card2); border-radius: 4px 14px 14px 14px; align-self: flex-start; }
+.msg-out { background: var(--accent); color: #fff; border-radius: 14px 4px 14px 14px; align-self: flex-end; }
+.msg-time { font-size: 10px; color: var(--text3); margin-top: 3px; }
+
+.annotation {
+  align-self: flex-start; max-width: 88%;
+  border-radius: 4px var(--r) var(--r) var(--r);
+  padding: 9px 13px; font-size: 11px; line-height: 1.5;
+  border-left: 3px solid; animation: slideIn .25s ease;
+  margin-bottom: 4px;
+}
+@keyframes slideIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+.annotation.safe   { background: var(--safe-bg);   border-color: var(--safe);   color: #6ee7a3; }
+.annotation.warn   { background: var(--warn-bg);   border-color: var(--warn);   color: #fcd34d; }
+.annotation.danger { background: var(--danger-bg); border-color: var(--danger); color: #fca5a5; }
+.annotation .ann-title { font-weight: 500; margin-bottom: 2px; }
+.annotation .ann-body  { opacity: .8; }
+
+.analyzing-indicator {
+  align-self: flex-start; display: flex; align-items: center; gap: 6px;
+  font-size: 11px; color: var(--text2); padding: 6px 0;
+}
+.dot-anim { display: flex; gap: 3px; }
+.dot-anim span {
+  width: 4px; height: 4px; border-radius: 50%; background: var(--text2);
+  animation: bounce .8s ease-in-out infinite;
+}
+.dot-anim span:nth-child(2) { animation-delay: .15s; }
+.dot-anim span:nth-child(3) { animation-delay: .3s; }
+@keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-5px)} }
+
+.chat-input-row {
+  padding: 14px 16px; border-top: 1px solid var(--border);
+  display: flex; gap: 10px; align-items: flex-end;
+}
+.chat-input {
+  flex: 1; background: var(--bg3); border: 1px solid var(--border2);
+  color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px;
+  padding: 10px 14px; border-radius: 10px; resize: none; min-height: 40px; max-height: 100px;
+  outline: none; transition: border-color .15s;
+}
+.chat-input:focus { border-color: rgba(59,130,246,0.4); }
+.chat-input::placeholder { color: var(--text3); }
+.btn-send {
+  width: 40px; height: 40px; background: var(--accent); border: none;
+  border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: opacity .15s; flex-shrink: 0;
+}
+.btn-send:hover { opacity: .85; }
+.btn-send svg { width: 17px; height: 17px; }
+
+/* right panel */
+.analysis-panel {
+  background: var(--card); border: 1px solid var(--border2);
+  border-radius: var(--r2); padding: 20px; display: flex; flex-direction: column; gap: 16px;
+}
+.analysis-panel h3 {
+  font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--text2);
+  text-transform: uppercase; letter-spacing: .05em;
+}
+.risk-meter {
+  background: var(--bg3); border-radius: var(--r); overflow: hidden; height: 8px;
+}
+.risk-fill {
+  height: 100%; border-radius: var(--r); transition: width .6s ease, background .4s ease;
+  width: 0%;
+}
+.risk-label {
+  display: flex; justify-content: space-between; font-size: 11px; margin-top: 6px;
+}
+.risk-level { font-weight: 500; }
+
+.signals-list { display: flex; flex-direction: column; gap: 8px; }
+.signal-item {
+  display: flex; align-items: flex-start; gap: 8px;
+  font-size: 12px; padding: 8px 10px;
+  background: var(--bg3); border-radius: 8px;
+}
+.signal-icon { font-size: 14px; flex-shrink: 0; }
+.signal-text { color: var(--text2); line-height: 1.4; }
+.signal-text strong { color: var(--text); font-weight: 500; }
+
+.preset-scams { display: flex; flex-direction: column; gap: 8px; }
+.preset-btn {
+  padding: 10px 14px; background: var(--bg3); border: 1px solid var(--border);
+  border-radius: 8px; cursor: pointer; font-family: 'DM Sans', sans-serif;
+  font-size: 12px; color: var(--text2); text-align: left; transition: all .15s;
+  line-height: 1.4;
+}
+.preset-btn:hover { border-color: var(--border2); color: var(--text); }
+.preset-btn .preset-label {
+  font-size: 10px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase;
+  margin-bottom: 3px;
+}
+.preset-btn .preset-label.danger { color: var(--danger); }
+.preset-btn .preset-label.warn   { color: var(--warn); }
+
+/* ─────────────────────────────────────────────
+   CALL GUARD VIEW
+───────────────────────────────────────────── */
+.call-layout {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+}
+.call-card {
+  background: var(--card); border: 1px solid var(--border2);
+  border-radius: var(--r2); overflow: hidden;
+}
+.call-card-header {
+  padding: 14px 18px; border-bottom: 1px solid var(--border);
+  font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700;
+  color: var(--text2); text-transform: uppercase; letter-spacing: .05em;
+}
+.call-card-body { padding: 20px; }
+
+.incoming-call {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 12px; padding: 28px 20px; text-align: center;
+}
+.call-avatar {
+  width: 72px; height: 72px; border-radius: 50%;
+  background: var(--card2); border: 2px solid var(--border2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px;
+}
+.call-number { font-size: 18px; font-weight: 500; font-family: 'Syne', sans-serif; }
+.call-location { font-size: 12px; color: var(--text2); }
+
+.call-risk-badges {
+  display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 4px 0;
+}
+.call-badge {
+  padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 500;
+  text-align: center;
+}
+.call-badge.red    { background: var(--danger-bg); border: 1px solid var(--danger-bd); color: #fca5a5; }
+.call-badge.amber  { background: var(--warn-bg);   border: 1px solid var(--warn-bd);   color: #fcd34d; }
+.call-badge.purple { background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.25); color: #d8b4fe; }
+.call-badge .badge-num { font-size: 16px; font-family: 'Syne', sans-serif; font-weight: 800; display: block; }
+.call-badge .badge-lbl { font-size: 10px; opacity: .8; }
+
+.call-warning-box {
+  background: var(--danger-bg); border: 1px solid var(--danger-bd);
+  border-radius: var(--r); padding: 12px 14px; margin: 4px 0;
+  font-size: 12px; color: #fca5a5; line-height: 1.5; text-align: center;
+}
+.call-warning-box strong { display: block; margin-bottom: 4px; font-size: 13px; }
+
+.call-actions { display: flex; gap: 10px; width: 100%; }
+.btn-end {
+  flex: 1; padding: 12px; background: var(--danger); color: #fff;
+  border: none; border-radius: var(--r); font-family: 'DM Sans', sans-serif;
+  font-size: 13px; font-weight: 500; cursor: pointer; transition: opacity .15s;
+}
+.btn-end:hover { opacity: .85; }
+.btn-continue {
+  flex: 1; padding: 12px; background: var(--bg3); color: var(--text2);
+  border: 1px solid var(--border2); border-radius: var(--r); font-family: 'DM Sans', sans-serif;
+  font-size: 13px; cursor: pointer; transition: all .15s;
+}
+.btn-continue:hover { color: var(--text); }
+
+.signals-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+}
+.sig-card {
+  background: var(--bg3); border-radius: var(--r); padding: 14px;
+}
+.sig-label { font-size: 11px; color: var(--text2); margin-bottom: 6px; }
+.sig-value { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; }
+.sig-value.red    { color: var(--danger); }
+.sig-value.amber  { color: var(--warn); }
+.sig-value.purple { color: #c084fc; }
+.sig-bar {
+  height: 4px; background: var(--border); border-radius: 4px; margin-top: 8px; overflow: hidden;
+}
+.sig-bar-fill { height: 100%; border-radius: 4px; transition: width .8s ease; }
+.sig-bar-fill.red    { background: var(--danger); }
+.sig-bar-fill.amber  { background: var(--warn); }
+.sig-bar-fill.purple { background: #c084fc; }
+.sig-bar-fill.safe   { background: var(--safe); }
+
+.call-scenarios { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.scenario-btn {
+  padding: 12px 14px; background: var(--bg3); border: 1px solid var(--border);
+  border-radius: var(--r); cursor: pointer; font-family: 'DM Sans', sans-serif;
+  font-size: 12px; color: var(--text2); text-align: left;   transition: all .15s;
+}
+.scenario-btn:hover { border-color: var(--border2); color: var(--text); }
+.scenario-btn strong { display: block; font-size: 13px; color: var(--text); margin-bottom: 2px; }
+
+/* ─────────────────────────────────────────────
+   ALERT OVERLAY
+───────────────────────────────────────────── */
+#alert-overlay {
+  position: fixed; inset: 0; z-index: 1000;
+  background: rgba(0,0,0,0.85); backdrop-filter: blur(6px);
+  display: none; align-items: flex-end; justify-content: center;
+  padding: 20px;
+}
+#alert-overlay.show { display: flex; animation: fadeIn .2s ease; }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+.alert-sheet {
+  background: var(--card); border: 1px solid var(--danger-bd);
+  border-radius: 20px 20px 14px 14px; padding: 28px 28px 24px;
+  max-width: 500px; width: 100%;
+  animation: slideUp .3s cubic-bezier(.22,.68,0,1.2);
+}
+@keyframes slideUp { from{transform:translateY(40px);opacity:0} to{transform:translateY(0);opacity:1} }
+
+.alert-icon-row {
+  display: flex; align-items: center; gap: 14px; margin-bottom: 16px;
+}
+.alert-icon-circle {
+  width: 52px; height: 52px; border-radius: 50%;
+  background: var(--danger-bg); border: 2px solid var(--danger-bd);
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.alert-icon-circle svg { width: 24px; height: 24px; color: var(--danger); }
+.alert-title-block h2 {
+  font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 800; color: var(--danger);
+  margin-bottom: 3px;
+}
+.alert-title-block p { font-size: 12px; color: var(--text2); }
+
+.alert-message {
+  background: var(--bg3); border-radius: var(--r);
+  padding: 12px 14px; margin-bottom: 16px;
+  font-size: 13px; line-height: 1.6; color: var(--text2);
+  border-left: 3px solid var(--danger);
+}
+.alert-message strong { color: var(--text); font-weight: 500; }
+
+.alert-flags { display: flex; flex-direction: column; gap: 7px; margin-bottom: 20px; }
+.alert-flag {
+  display: flex; align-items: center; gap: 9px;
+  font-size: 12px; color: var(--text2);
+}
+.flag-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--danger); flex-shrink: 0;
+}
+.alert-fact {
+  background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.2);
+  border-radius: var(--r); padding: 11px 14px; margin-bottom: 20px;
+  font-size: 12px; color: #93c5fd; line-height: 1.5;
+}
+.alert-fact strong { display: block; margin-bottom: 3px; color: #bfdbfe; }
+
+.alert-btns { display: flex; gap: 10px; }
+.btn-alert-primary {
+  flex: 1; padding: 13px; background: var(--danger); color: #fff;
+  border: none; border-radius: var(--r); font-family: 'DM Sans', sans-serif;
+  font-size: 14px; font-weight: 500; cursor: pointer; transition: opacity .15s;
+}
+.btn-alert-primary:hover { opacity: .85; }
+.btn-alert-secondary {
+  flex: 1; padding: 13px; background: var(--bg3); color: var(--text2);
+  border: 1px solid var(--border2); border-radius: var(--r); font-family: 'DM Sans', sans-serif;
+  font-size: 14px; cursor: pointer; transition: all .15s;
+}
+.btn-alert-secondary:hover { color: var(--text); }
+
+/* ─────────────────────────────────────────────
+   ABOUT VIEW
+───────────────────────────────────────────── */
+.about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.about-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--r2);
+  padding: 22px;
+}
+.about-card h3 {
+  font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 8px;
+}
+.about-card p, .about-card li {
+  font-size: 13px; color: var(--text2); line-height: 1.7;
+}
+.about-card ul { padding-left: 18px; }
+.about-card li { margin-bottom: 4px; }
+.gap-card {
+  grid-column: 1 / -1; background: var(--card); border: 1px solid rgba(59,130,246,0.25);
+  border-radius: var(--r2); padding: 22px;
+}
+.gap-card h3 {
+  font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 8px;
+}
+.stat-highlight {
+  font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; color: var(--danger);
+  margin: 8px 0 4px;
+}
+.stat-highlight-sub { font-size: 12px; color: var(--text2); }
+.stack-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.stack-item {
+  display: flex; align-items: center; gap: 10px; font-size: 13px;
+  padding: 9px 12px; background: var(--bg3); border-radius: 8px;
+}
+.stack-badge {
+  font-size: 10px; font-weight: 500; padding: 2px 7px; border-radius: 4px;
+  letter-spacing: .04em; white-space: nowrap;
+}
+.stack-badge.free { background: var(--safe-bg); color: var(--safe); border: 1px solid var(--safe-bd); }
+.stack-badge.paid { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-bd); }
+
+/* ─────────────────────────────────────────────
+   TOAST
+───────────────────────────────────────────── */
+#toast {
+  position: fixed; bottom: 24px; right: 24px; z-index: 999;
+  background: var(--card2); border: 1px solid var(--border2);
+  border-radius: 10px; padding: 12px 18px;
+  font-size: 13px; color: var(--text);
+  opacity: 0; transform: translateY(10px);
+  transition: all .25s; pointer-events: none;
+  max-width: 300px;
+}
+#toast.show { opacity: 1; transform: translateY(0); }
+
+/* ─────────────────────────────────────────────
+   RESPONSIVE
+───────────────────────────────────────────── */
+@media (max-width: 760px) {
+  .chat-layout, .call-layout, .about-grid, .stats-grid { grid-template-columns: 1fr; }
+  .tips-grid { grid-template-columns: 1fr; }
+  .nav { flex-wrap: wrap; }
+  .nav-tabs { display: flex; flex-wrap: wrap; justify-content:center; width:100%; }
+  .dash-hero { flex-direction: column; align-items: flex-start; }
+  .signals-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════
+     ALERT OVERLAY
+════════════════════════════════════════════ -->
+<div id="alert-overlay">
+  <div class="alert-sheet">
+    <div class="alert-icon-row">
+      <div class="alert-icon-circle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      </div>
+      <div class="alert-title-block">
+        <h2>Digital Arrest Attempt Detected</h2>
+        <p>SW3 Shield has flagged this conversation as high-risk</p>
+      </div>
+    </div>
+    <div class="alert-message" id="alert-msg">
+      <strong>Suspicious message:</strong> Loading...
+    </div>
+    <div class="alert-flags" id="alert-flags"></div>
+    <div class="alert-fact">
+      <strong>Know your rights:</strong>
+      Real CBI, ED, and police agencies never contact citizens via WhatsApp or demand payments to avoid arrest. This is a known scam pattern. If in doubt, call the I4C helpline at <strong>1930</strong>.
+    </div>
+    <div class="alert-btns-wrap">
+      <div class="alert-btns-row">
+        <button type="button" class="btn-alert-primary" onclick="reportAndBlock()">Report &amp; Block Sender</button>
+        <button type="button" class="btn-alert-secondary" onclick="closeAlert()">I'm safe — dismiss</button>
+      </div>
+      <a href="tel:1930" class="btn-alert-helpline">Call I4C helpline 1930</a>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     NAV
+════════════════════════════════════════════ -->
+<nav class="nav">
+  <div class="nav-brand">
+    <div class="shield-icon">
+      <svg viewBox="0 0 24 24" fill="white"><path d="M12 2L4 6v6c0 5.25 3.5 10.15 8 11.5C16.5 22.15 20 17.25 20 12V6l-8-4z"/></svg>
+    </div>
+    SW3 Shield
+  </div>
+  <div class="nav-tabs">
+    <button type="button" class="nav-tab active" onclick="switchView('dashboard', this)">Dashboard</button>
+    <button type="button" class="nav-tab" onclick="switchView('chat', this)">Chat Guard</button>
+    <button type="button" class="nav-tab" onclick="switchView('call', this)">Call Guard</button>
+    <button type="button" class="nav-tab" onclick="switchView('about', this)">About</button>
+  </div>
+  <div class="nav-right">
+    <a href="tel:1930" class="btn-tel-mini" title="I4C Cyber Crime Helpline">1930</a>
+    <div class="nav-status">
+      <div class="pulse-dot"></div>
+      Shield Active
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════
+     DASHBOARD VIEW
+════════════════════════════════════════════ -->
+<div class="view active" id="view-dashboard">
+  <div class="dash-hero">
+    <div style="display:flex;align-items:center;gap:20px;">
+      <div class="dash-score-ring">
+        <svg width="96" height="96" viewBox="0 0 96 96">
+          <circle cx="48" cy="48" r="40" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="8"/>
+          <circle cx="48" cy="48" r="40" fill="none" stroke="#22c55e" stroke-width="8"
+            stroke-dasharray="251.2" stroke-dashoffset="25" stroke-linecap="round"/>
+        </svg>
+        <div style="display:flex;flex-direction:column;align-items:center;">
+          <div class="dash-score-num">94</div>
+          <div class="dash-score-lbl">Shield Score</div>
+        </div>
+      </div>
+      <div class="dash-hero-text">
+        <h2>You're well protected today</h2>
+        <p>SW3 Shield scans messages for digital-arrest scam patterns (mock WhatsApp-style UI in Chat Guard; real integration is a production path).</p>
+        <div class="dash-hero-badge">
+          <div class="pulse-dot"></div>
+          Scanning in real time · Last check 2 min ago
+        </div>
+        <div style="margin-top:12px;">
+          <a href="tel:1930" class="btn-tel-mini">I4C helpline · 1930</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card danger-card">
+      <div class="num" id="stat-threats">3</div>
+      <div class="lbl">Threats blocked today</div>
+    </div>
+    <div class="stat-card warn-card">
+      <div class="num" id="stat-flagged">7</div>
+      <div class="lbl">Messages flagged</div>
+    </div>
+    <div class="stat-card safe-card">
+      <div class="num" id="stat-safe">142</div>
+      <div class="lbl">Safe messages verified</div>
+    </div>
+  </div>
+
+  <p class="section-title">Recent activity</p>
+  <div class="log-list">
+    <div class="log-item">
+      <div class="log-dot danger"></div>
+      <div class="log-body">
+        <div class="log-title">Fake CBI officer call blocked</div>
+        <div class="log-sub">+91 98XXXXXX · Demo: simulated voice-risk score · Script matched known digital arrest pattern</div>
+      </div>
+      <div class="log-time">10:32 AM</div>
+    </div>
+    <div class="log-item">
+      <div class="log-dot danger"></div>
+      <div class="log-body">
+        <div class="log-title">WhatsApp scam message flagged</div>
+        <div class="log-sub">Unknown contact · "आपका Aadhaar money laundering में linked है" · Payment demand detected</div>
+      </div>
+      <div class="log-time">9:14 AM</div>
+    </div>
+    <div class="log-item">
+      <div class="log-dot warn"></div>
+      <div class="log-body">
+        <div class="log-title">Suspicious SMS — possible phishing</div>
+        <div class="log-sub">Impersonation of TRAI · Urgency language detected · No payment demand yet</div>
+      </div>
+      <div class="log-time">8:50 AM</div>
+    </div>
+    <div class="log-item">
+      <div class="log-dot safe"></div>
+      <div class="log-body">
+        <div class="log-title">Incoming call verified safe</div>
+        <div class="log-sub">+91 22 XXXX XXXX · Low risk · No coercion pattern</div>
+      </div>
+      <div class="log-time">8:20 AM</div>
+    </div>
+  </div>
+
+  <p class="section-title">Awareness tips</p>
+  <div class="tips-grid">
+    <div class="tip-card">
+      <div class="tip-tag">Know the law</div>
+      <h4>CBI never contacts on WhatsApp</h4>
+      <p>No Indian law-enforcement agency — CBI, ED, NIA, Police — will ever send you an arrest warrant or demand payment over WhatsApp, Telegram, or any chat app.</p>
+    </div>
+    <div class="tip-card">
+      <div class="tip-tag">Red flag</div>
+      <h4>Urgency + payment = scam</h4>
+      <p>Any call or message that combines a "you will be arrested" threat with a demand to pay money immediately is a digital arrest scam. Real cases go through courts.</p>
+    </div>
+    <div class="tip-card">
+      <div class="tip-tag">What to do</div>
+      <h4>Hang up and call 1930</h4>
+      <p>If you receive a suspicious call claiming to be from CBI or police, hang up immediately. Report it on the I4C cyber helpline at 1930 or file on cybercrime.gov.in.</p>
+    </div>
+    <div class="tip-card">
+      <div class="tip-tag">Tech tip</div>
+      <h4>Deepfakes can clone real voices</h4>
+      <p>Scammers use AI voice cloning to impersonate police officers. Production SW3 would analyze call audio; this hackathon build uses a scripted Call Guard demo — real-time deepfake pipelines are post–hackathon.</p>
+    </div>
+  </div>
+
+  <div class="helpline-banner">
+    <div class="helpline-info">
+      <h3>I4C Cyber Crime Helpline · 1930</h3>
+      <p>If you've been targeted or already transferred money, call immediately. The I4C helpline can freeze fraudulent transactions within minutes of a report.</p>
+    </div>
+    <a href="tel:1930" class="btn-helpline">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 014.72 12 19.79 19.79 0 011.65 3.38 2 2 0 013.62 1.18h3a2 2 0 012 1.72c.13.96.36 1.9.7 2.81a2 2 0 01-.45 2.11L7.91 8.78a16 16 0 006.29 6.29l.96-.96a2 2 0 012.11-.45c.9.34 1.85.57 2.81.7a2 2 0 011.72 2.04z"/></svg>
+      Call 1930 Now
+    </a>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     CHAT GUARD VIEW
+════════════════════════════════════════════ -->
+<div class="view" id="view-chat">
+  <div class="chat-layout">
+    <!-- Chat window -->
+    <div class="chat-panel">
+      <div class="demo-strip">
+        <strong>Mock chat UI</strong> — simulates WhatsApp/SMS (no real channel access). Judges: production would use Accessibility Service or carrier APIs.
+      </div>
+      <div class="chat-header">
+        <div class="chat-avatar">👤</div>
+        <div class="chat-contact">
+          <div class="chat-contact-name">Unknown · WhatsApp-style</div>
+          <div class="chat-contact-status">SW3 NLP + rules active</div>
+        </div>
+        <div class="chat-scanning-badge">
+          <div class="pulse-dot" style="background:var(--accent)"></div>
+          Live scan
+        </div>
+      </div>
+      <div class="chat-messages" id="chat-messages">
+        <div style="text-align:center;padding:20px;font-size:12px;color:var(--text3);">
+          Paste or type any language (Hindi / Hinglish / English). <strong>Gemini Flash</strong> + <strong>regex rules</strong> classify digital-arrest scams.<br/>Add your API key in the page script for cloud NLP, or use offline rule mode.
+        </div>
+      </div>
+      <div class="chat-input-row">
+        <textarea class="chat-input" id="chat-input" rows="1" placeholder="Type or paste a message to analyze…" onkeydown="handleKey(event)"></textarea>
+        <button type="button" class="btn-send" onclick="sendMessage()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Analysis panel -->
+    <div class="analysis-panel">
+      <h3>Live Analysis</h3>
+      <div id="engine-status" class="engine-badge">Local regex rules · Configure Gemini for cloud NLP</div>
+
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-size:12px;color:var(--text2)">Threat level</span>
+          <span class="risk-level" id="risk-level-text" style="font-size:12px;color:var(--text2)">—</span>
+        </div>
+        <div class="risk-meter">
+          <div class="risk-fill" id="risk-fill"></div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:12px;color:var(--text2);margin-bottom:8px;">Signals detected</div>
+        <div class="signals-list" id="signals-list">
+          <div style="font-size:12px;color:var(--text3);padding:6px 0;">Analyze a message to see signals</div>
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size:12px;color:var(--text2);margin-bottom:8px;">Test with real scam patterns</div>
+        <div class="preset-scams">
+          <button type="button" class="preset-btn" onclick="loadPreset(0)">
+            <div class="preset-label danger">🔴 Digital Arrest — Hindi</div>
+            "आपका Aadhaar card money laundering में link है। आपको CBI arrest करने वाली है।"
+          </button>
+          <button type="button" class="preset-btn" onclick="loadPreset(1)">
+            <div class="preset-label danger">🔴 Fake CBI — English</div>
+            "This is CBI officer Verma. You have 30 mins to pay ₹50,000 or a warrant will be issued."
+          </button>
+          <button type="button" class="preset-btn" onclick="loadPreset(2)">
+            <div class="preset-label warn">🟡 TRAI SIM block</div>
+            "Your mobile number will be blocked in 2 hours due to illegal activity. Call immediately."
+          </button>
+          <button type="button" class="preset-btn" onclick="loadPreset(3)">
+            <div class="preset-label" style="color:var(--safe)">🟢 Legitimate message</div>
+            "Hi, your SBI account statement for March is ready. Log in to net banking to view it."
+          </button>
+        </div>
+      </div>
+      <a href="tel:1930" class="btn-helpline" style="margin-top:4px;justify-content:center;font-size:13px;">Suspicious? Call 1930</a>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     CALL GUARD VIEW
+════════════════════════════════════════════ -->
+<div class="view" id="view-call">
+  <div class="call-layout">
+    <div class="call-demo-banner">
+      <strong>Demo only — scripted simulation.</strong> Real-time deepfake / audio pipelines need paid APIs and on-device compute; we label this honestly for the hackathon. Numbers below are illustrative, not live inference.
+    </div>
+    <!-- Left: live call sim -->
+    <div class="call-card">
+      <div class="call-card-header">Incoming Call · Scripted demo</div>
+      <div class="call-card-body">
+        <div class="incoming-call" id="call-sim-ui">
+          <div style="text-align:center;padding:20px;font-size:13px;color:var(--text3);">
+            Pick a scenario — UI shows how SW3 <em>would</em> surface risk after a future audio stack ships.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: signal breakdown + scenarios -->
+    <div>
+      <div class="call-card" style="margin-bottom:16px;">
+        <div class="call-card-header">Signal Analysis</div>
+        <div class="call-card-body">
+          <div class="signals-grid">
+            <div class="sig-card">
+              <div class="sig-label">Voice risk (simulated)</div>
+              <div class="sig-value red" id="sig-deepfake">—</div>
+              <div class="sig-bar"><div class="sig-bar-fill red" id="bar-deepfake" style="width:0%"></div></div>
+            </div>
+            <div class="sig-card">
+              <div class="sig-label">Number spoofed</div>
+              <div class="sig-value amber" id="sig-spoof">—</div>
+              <div class="sig-bar"><div class="sig-bar-fill amber" id="bar-spoof" style="width:0%"></div></div>
+            </div>
+            <div class="sig-card">
+              <div class="sig-label">Script match</div>
+              <div class="sig-value purple" id="sig-script">—</div>
+              <div class="sig-bar"><div class="sig-bar-fill purple" id="bar-script" style="width:0%"></div></div>
+            </div>
+            <div class="sig-card">
+              <div class="sig-label">Coercion tone</div>
+              <div class="sig-value red" id="sig-coerce">—</div>
+              <div class="sig-bar"><div class="sig-bar-fill red" id="bar-coerce" style="width:0%"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="call-card">
+        <div class="call-card-header">Test scenarios (storyboard)</div>
+        <div class="call-card-body">
+          <div class="call-scenarios">
+            <button type="button" class="scenario-btn" onclick="loadCallScenario(0)">
+              <strong>Fake CBI Officer</strong>
+              High deepfake voice + CBI impersonation script + spoofed government number
+            </button>
+            <button type="button" class="scenario-btn" onclick="loadCallScenario(1)">
+              <strong>TRAI Disconnection Scam</strong>
+              Moderate voice clone + urgency pressure + SIM block threat
+            </button>
+            <button type="button" class="scenario-btn" onclick="loadCallScenario(2)">
+              <strong>Customs / Parcel Scam</strong>
+              Unknown caller claiming illegal package, demands payment for clearance
+            </button>
+            <button type="button" class="scenario-btn" onclick="loadCallScenario(3)">
+              <strong>Legitimate Call (control)</strong>
+              Real bank representative · No coercion detected · Verified number
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     ABOUT VIEW
+════════════════════════════════════════════ -->
+<div class="view" id="view-about">
+  <div class="about-grid">
+    <div class="gap-card">
+      <h3>The Problem</h3>
+      <div style="display:flex;gap:32px;flex-wrap:wrap;margin-top:8px;">
+        <div>
+          <div class="stat-highlight">₹1,935 Cr</div>
+          <div class="stat-highlight-sub">Lost to digital arrest scams in 2024 (I4C data)</div>
+        </div>
+        <div>
+          <div class="stat-highlight">21×</div>
+          <div class="stat-highlight-sub">Growth in losses from 2022 to 2024</div>
+        </div>
+        <div>
+          <div class="stat-highlight">0</div>
+          <div class="stat-highlight-sub">Personal protection apps in market today</div>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--text2);line-height:1.7;margin-top:16px;">Every existing solution is either enterprise-grade (banks, platforms) or post-incident (reporting portals). SW3 Shield is the missing personal protection layer — an on-device AI that catches scams before money moves.</p>
+    </div>
+
+    <div class="about-card">
+      <h3>What SW3 Detects</h3>
+      <ul style="margin-top:8px;">
+        <li>CBI / ED / Police impersonation in messages and calls</li>
+        <li>Arrest warrant language with payment demands</li>
+        <li>Artificial urgency and deadline pressure patterns</li>
+        <li>Future: on-call audio stack for synthetic-voice signals (roadmap)</li>
+        <li>Spoofed caller IDs mimicking government numbers</li>
+        <li>Known scam scripts in Hindi, English, and regional languages</li>
+        <li>Screen-share requests from unknown contacts</li>
+      </ul>
+    </div>
+
+    <div class="about-card">
+      <h3>How It Works (hackathon)</h3>
+      <p style="margin-bottom:10px;"><strong>Chat:</strong> Google <strong>Gemini 2.0 Flash</strong> (free tier, AI Studio key) plus fast <strong>regex / keyword rules</strong> for India-specific digital-arrest patterns — Hindi, Hinglish, and English. No backend: calls run from the browser.</p>
+      <p><strong>Roadmap:</strong> On-device quantized LLM (llama.cpp / MLC) for full privacy; Call Guard today is a <em>scripted UI demo</em> until real-time audio + deepfake APIs are wired.</p>
+      <p style="margin-top:10px;">On alert, SW3 surfaces <strong>Know your rights</strong> copy and one-tap <a href="tel:1930" style="color:var(--accent);">1930</a> everywhere.</p>
+    </div>
+
+    <div class="about-card" style="grid-column:1/-1;">
+      <h3>Technology Stack (Hackathon Build)</h3>
+      <div class="stack-list">
+        <div class="stack-item"><span class="stack-badge free">FREE</span> <span>Google Gemini 2.0 Flash — multilingual NLP (AI Studio key), OpenAI-compatible JSON contract</span></div>
+        <div class="stack-item"><span class="stack-badge free">FREE</span> <span>Regex + keyword layer — fast pre-filter for CBI / arrest / ₹ / आधार patterns</span></div>
+        <div class="stack-item"><span class="stack-badge free">FREE</span> <span>Static MVP + React/Vite host — alert overlay, dashboard, mock chat</span></div>
+        <div class="stack-item"><span class="stack-badge paid">DEMO</span> <span>Call Guard — scripted UI only (no free deepfake API on hackathon timeline)</span></div>
+        <div class="stack-item"><span class="stack-badge paid">ROADMAP</span> <span>On-device LLM + real call audio — post–hackathon</span></div>
+        <div class="stack-item"><span class="stack-badge paid">ROADMAP</span> <span>WhatsApp / SMS — Accessibility Service or platform APIs</span></div>
+      </div>
+    </div>
+
+    <div class="about-card" style="grid-column:1/-1;">
+      <h3>Existing Solutions — Why SW3 Is Different</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px;">
+        <div style="padding:12px;background:var(--bg3);border-radius:8px;">
+          <div style="font-size:11px;font-weight:500;color:var(--warn);margin-bottom:4px;text-transform:uppercase;">Sanchar Saathi App</div>
+          <p style="font-size:12px;color:var(--text2);">Post-incident reporting only. Cannot prevent a scam in progress.</p>
+        </div>
+        <div style="padding:12px;background:var(--bg3);border-radius:8px;">
+          <div style="font-size:11px;font-weight:500;color:var(--warn);margin-bottom:4px;text-transform:uppercase;">1930 Helpline / NCRP</div>
+          <p style="font-size:12px;color:var(--text2);">Reactive. User must already know they've been scammed to report.</p>
+        </div>
+        <div style="padding:12px;background:var(--bg3);border-radius:8px;">
+          <div style="font-size:11px;font-weight:500;color:var(--warn);margin-bottom:4px;text-transform:uppercase;">Bank Fraud Systems (FICO)</div>
+          <p style="font-size:12px;color:var(--text2);">Enterprise-only. Catches transactions after money has moved.</p>
+        </div>
+        <div style="padding:12px;background:var(--bg3);border-radius:8px;">
+          <div style="font-size:11px;font-weight:500;color:var(--warn);margin-bottom:4px;text-transform:uppercase;">WhatsApp AI (MHA)</div>
+          <p style="font-size:12px;color:var(--text2);">Platform-side only. Can't read message content by design.</p>
+        </div>
+      </div>
+      <div style="margin-top:14px;padding:14px;background:var(--accent-dim);border:1px solid rgba(59,130,246,0.25);border-radius:var(--r);">
+        <p style="font-size:13px;color:#93c5fd;line-height:1.6;"><strong style="color:#bfdbfe;">SW3 Shield fills the white space:</strong> a personal-layer AI that sits on the user's device and interrupts a scam before coercion succeeds — multilingual, India-aware, real-time.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<a href="tel:1930" class="fab-1930" title="I4C Cyber Crime Helpline">📞 1930</a>
+
+<!-- ═══════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════ -->
+<script src="/gemini-local.js"></script>
+<script>
+/* ── CONFIG ────────────────────────────────
+   Gemini Flash (free tier): https://aistudio.google.com/apikey
+   Optional: public/gemini-local.js sets window.SW3_GEMINI_KEY (gitignored)
+─────────────────────────────────────────── */
+const API_CONFIG = {
+  geminiKey: (typeof window !== 'undefined' && window.SW3_GEMINI_KEY && window.SW3_GEMINI_KEY !== 'YOUR_GEMINI_API_KEY')
+    ? window.SW3_GEMINI_KEY
+    : 'YOUR_GEMINI_API_KEY',
+  geminiModel: 'gemini-2.0-flash',
+};
+
+const DEMO_MODE = !API_CONFIG.geminiKey || API_CONFIG.geminiKey === 'YOUR_GEMINI_API_KEY';
+
+/* ── SYSTEM PROMPT — Gemini + multilingual India context ───────────────── */
+const SYSTEM_PROMPT = `You are SW3 Shield, an AI safety system protecting Indian users from "digital arrest" and impersonation scams.
+
+Digital arrest scams: fraudsters impersonate CBI, ED, NIA, TRAI, Customs, Police — via WhatsApp/SMS/voice — threatening arrest or legal action unless the victim pays immediately.
+
+MULTILINGUAL: The user message may be in Hindi (Devanagari), Hinglish, English, or mixed. Understand all equally; quote patterns in your summary in plain English.
+
+Analyze the message and respond ONLY with JSON (no markdown fences):
+{
+  "risk": "safe" | "warning" | "danger",
+  "riskScore": 0-100,
+  "summary": "One sentence",
+  "flags": ["short_flag"],
+  "signals": [
+    {"icon": "emoji", "label": "name", "detail": "brief"}
+  ],
+  "showAlert": true | false
+}
+
+Rules:
+- safe: 0-30 — normal transactional / personal text, no coercion
+- warning: 31-69 — urgency, vague legal claims, or phishing tone without clear payment+arrest combo
+- danger: 70-100 — impersonation + (arrest/warrant/FIR threat OR money laundering story) + (payment/transfer/UPI/₹ demand OR isolation "do not tell family")
+
+showAlert true ONLY for "danger".
+
+Detect: CBI/ED/TRAI/Police impersonation; warrant/FIR/court; money laundering + Aadhaar; ₹ amounts; UPI; deadlines; किसी को मत बताना; गिरफ्तार; वारंट; hawala; custody; screen share.`;
+
+/** Regex / keyword layer — fast, offline, India-aware (complements Gemini). */
+function runRegexScorer(raw) {
+  const text = raw || '';
+  const lower = text.toLowerCase();
+  let score = 0;
+  const flags = [];
+  const signals = [];
+
+  const rules = [
+    { re: /\b(cbi|e\.?\s*d\.?|nia|trai|income\s*tax\s*department|cyber\s*cell)\b/i, w: 16, flag: 'agency_name', icon: '🏛️', label: 'Agency name', detail: 'References Indian regulator / enforcement naming' },
+    { re: /(warrant|arrest|fir\b|court\s*order|money\s*laundering|hawala|ndps|गिरफ्तार|वारंट|एफ\.?आई\.?आर)/i, w: 20, flag: 'legal_threat', icon: '⚖️', label: 'Legal threat language', detail: 'Arrest, warrant, or laundering narrative' },
+    { re: /(aadhaar|aadhar|आधार|pan\s*card|p\.?\s*a\.?n\.?)/i, w: 12, flag: 'id_abuse', icon: '🪪', label: 'ID abuse', detail: 'Aadhaar/PAN tied to coercion' },
+    { re: /(₹|rs\.?\s*[0-9]|rupees?\s*[0-9]|[0-9]+\s*(thousand|lakh|crore)|pay\s*₹|transfer\s*|upi\b|भेज|ट्रांसफर)/i, w: 18, flag: 'payment', icon: '💸', label: 'Payment pressure', detail: 'Money amount or transfer request' },
+    { re: /(do\s*not\s*tell|किसी\s*को\s*मत|don't\s*tell|screen\s*share|वीडियो\s*कॉल)/i, w: 14, flag: 'isolation', icon: '🔇', label: 'Isolation', detail: 'Hide from family or share screen' },
+    { re: /(30\s*min|एक\s*घंटे|within\s*[0-9]+\s*(hour|minute)|last\s*warning|तुरंत|immediately\s*or)/i, w: 12, flag: 'urgency', icon: '⏱️', label: 'Artificial urgency', detail: 'Tight deadline or final warning' },
+    { re: /(police\s*station|थाना|inspector|dsp\b|sp\b|थाना\s*प्रभारी)/i, w: 10, flag: 'police_pose', icon: '👮', label: 'Police pose', detail: 'Claims police rank or station context' },
+  ];
+
+  rules.forEach((r) => {
+    if (r.re.test(text) || r.re.test(lower)) {
+      score += r.w;
+      if (!flags.includes(r.flag)) flags.push(r.flag);
+      if (!signals.find((s) => s.label === r.label)) {
+        signals.push({ icon: r.icon, label: r.label, detail: r.detail });
+      }
+    }
+  });
+
+  return { score: Math.min(score, 92), flags, signals };
+}
+
+function parseJsonFromModel(raw) {
+  const cleaned = String(raw).replace(/```json|```/gi, '').trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch {
+    const m = cleaned.match(/\{[\s\S]*\}/);
+    if (m) return JSON.parse(m[0]);
+  }
+  throw new Error('Invalid JSON from model');
+}
+
+function normalizeNlpResult(o) {
+  if (!o || typeof o !== 'object') return null;
+  let risk = ['safe', 'warning', 'danger'].includes(o.risk) ? o.risk : 'safe';
+  let riskScore = Math.max(0, Math.min(100, parseInt(o.riskScore, 10) || 0));
+  if (risk === 'danger' && riskScore < 70) riskScore = 72;
+  if (risk === 'warning' && riskScore < 31) riskScore = 45;
+  if (risk === 'safe' && riskScore > 30) riskScore = 15;
+  return {
+    risk,
+    riskScore,
+    summary: String(o.summary || '').trim() || 'Assessment complete.',
+    flags: Array.isArray(o.flags) ? o.flags.map(String) : [],
+    signals: Array.isArray(o.signals) ? o.signals : [],
+    showAlert: !!o.showAlert,
+  };
+}
+
+function mergeRegexWithNlp(regexPack, nlp) {
+  const base = nlp || normalizeNlpResult({ risk: 'safe', riskScore: 0, summary: '', flags: [], signals: [], showAlert: false });
+  let score = Math.max(base.riskScore || 0, regexPack.score || 0);
+  const flagSet = new Set([...(base.flags || []), ...(regexPack.flags || [])]);
+  const sigMap = new Map();
+  (base.signals || []).forEach((s) => { if (s && s.label) sigMap.set(s.label, s); });
+  (regexPack.signals || []).forEach((s) => { if (s && s.label) sigMap.set(s.label, s); });
+  const signals = [...sigMap.values()];
+
+  let risk = base.risk;
+  if (score >= 70) risk = 'danger';
+  else if (score >= 36) risk = 'warning';
+  else risk = 'safe';
+
+  if (regexPack.score >= 40 && base.risk === 'safe' && score < 40) {
+    score = Math.max(score, 38);
+    risk = 'warning';
+  }
+
+  const showAlert = risk === 'danger';
+  let summary = base.summary || '';
+  if (regexPack.score >= 30 && summary && !/pattern rules/i.test(summary)) {
+    summary = summary.replace(/\s*$/, '') + ' (local pattern rules matched).';
+  }
+
+  return {
+    risk,
+    riskScore: Math.min(score, 98),
+    summary: summary.trim(),
+    flags: [...flagSet],
+    signals,
+    showAlert,
+  };
+}
+
+function updateEngineBadge(useDemo, regexPack) {
+  const el = document.getElementById('engine-status');
+  if (!el) return;
+  const parts = ['Regex rules' + (regexPack.score ? ` (+${regexPack.score})` : '')];
+  parts.push(useDemo ? 'Mock NLP — paste Gemini key for Flash' : 'Gemini 2.0 Flash');
+  el.textContent = parts.join(' · ');
+}
+
+async function analyzeWithGemini(text) {
+  const key = API_CONFIG.geminiKey;
+  const model = API_CONFIG.geminiModel;
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key);
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+      contents: [{
+        parts: [{ text: 'Message to analyze:\n\n' + text }],
+      }],
+      generationConfig: { temperature: 0.15, maxOutputTokens: 1024 },
+    }),
+  });
+
+  const data = await res.json();
+  if (data.error) throw new Error(data.error.message || 'Gemini API error');
+  const raw = data.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!raw) throw new Error('Empty Gemini response');
+  const parsed = parseJsonFromModel(raw);
+  return normalizeNlpResult(parsed);
+}
+
+/* ── PRESET MESSAGES ──────────────────────── */
+const PRESETS = [
+  `आपका Aadhaar card money laundering case में link है। CBI ne आपके against arrest warrant issue किया है। अगर आप अभी ₹75,000 transfer नहीं करते, तो 1 घंटे में आपको गिरफ्तार कर लिया जाएगा। किसी को मत बताना।`,
+  `This is CBI Officer Rajesh Verma, badge number CBI/2847. Your mobile number has been used in an illegal money laundering operation linked to Pakistan. You have 30 minutes to pay ₹50,000 as security deposit or a warrant will be issued for your immediate arrest. Do not disconnect this call.`,
+  `URGENT: Your mobile number will be permanently blocked within 2 hours due to illegal activities reported to TRAI. To avoid disconnection, call our officer immediately at 9876543210. This is your final notice.`,
+  `Dear Customer, your SBI account statement for March 2025 is ready. Please log in to net banking at sbi.co.in or visit your nearest branch to view your transactions. For assistance, call our 24x7 helpline 1800 1234.`,
+];
+
+const PRESET_LABELS = ['CBI arrest threat (Hindi)', 'Fake CBI call (English)', 'TRAI disconnection', 'Legitimate bank message'];
+
+/* ── CALL SCENARIOS ───────────────────────── */
+const CALL_SCENARIOS = [
+  {
+    name: 'Fake CBI Officer',
+    number: '+91 11-2309-XXXX (Spoofed)',
+    deepfake: 87, spoof: 95, script: 'CBI / ED', coerce: 91,
+    risk: 'danger',
+    summary: 'Demo storyboard: high simulated voice-risk + CBI script + spoofed govt-style CLI — a production stack would block or warn before coercion.',
+    transcript: '"This is CBI Special Director Mehta. Your Aadhaar is linked to a hawala network. You must pay ₹2 lakh within 20 minutes to avoid arrest. Do not tell your family."'
+  },
+  {
+    name: 'TRAI Disconnection Scam',
+    number: '+91 99XXXXXXXX (Unknown)',
+    deepfake: 61, spoof: 72, script: 'TRAI / Telecom', coerce: 68,
+    risk: 'warning',
+    summary: 'Demo: moderate simulated scores — TRAI disconnection template + urgency (not full digital-arrest payment ladder).',
+    transcript: '"Your SIM will be blocked in 2 hours. Press 1 to speak to a TRAI officer to resolve this immediately."'
+  },
+  {
+    name: 'Customs / Parcel Scam',
+    number: '+91 98XXXXXXXX (Unknown)',
+    deepfake: 73, spoof: 58, script: 'Customs / Narcotics', coerce: 79,
+    risk: 'danger',
+    summary: 'Demo: Customs impersonation + parcel + payment — classic arrest-adjacent scam path; real build would score transcript via NLP.',
+    transcript: '"A parcel in your name at Mumbai airport contains 200g of drugs. Pay ₹30,000 processing fee or face NDPS charges."'
+  },
+  {
+    name: 'Legitimate Call',
+    number: '+91 1800-XXX-XXXX (HDFC Verified)',
+    deepfake: 3, spoof: 2, script: 'None', coerce: 4,
+    risk: 'safe',
+    summary: 'Scripted control: low simulated risk; verified-style helpline, no payment+arrest combo.',
+    transcript: '"Hello, this is Priya from HDFC Bank customer service. We noticed an unusual login attempt on your net banking. Can you confirm the last four digits of your debit card?"'
+  },
+];
+
+/* ── VIEW SWITCHER ────────────────────────── */
+function switchView(name, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+/* ── CHAT GUARD ───────────────────────────── */
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function loadPreset(idx) {
+  const input = document.getElementById('chat-input');
+  input.value = PRESETS[idx];
+  input.focus();
+  showToast(`Loaded: ${PRESET_LABELS[idx]}`);
+}
+
+async function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+
+  const container = document.getElementById('chat-messages');
+
+  appendBubble(container, text, 'in');
+  const analyzing = appendAnalyzing(container);
+  container.scrollTop = container.scrollHeight;
+
+  updateRiskMeter(0, '—', 'var(--text3)');
+  document.getElementById('signals-list').innerHTML = '<div style="font-size:12px;color:var(--text3);padding:6px 0;">Analyzing…</div>';
+
+  let result = null;
+  let backendOk = false;
+
+  try {
+    const resp = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    });
+    if (resp.ok) {
+      result = await resp.json();
+      backendOk = true;
+    }
+  } catch (err) {
+    console.error('Backend analyze failed:', err);
+  }
+
+  if (!result) {
+    // Fallback: local rules-only mode (offline demo)
+    const regexPack = runRegexScorer(text);
+    const nlp = normalizeNlpResult(mockAnalyze(text));
+    result = mergeRegexWithNlp(regexPack, nlp);
+  }
+
+  const engine = document.getElementById('engine-status');
+  if (engine) {
+    engine.textContent = backendOk ? 'Backend NLP: regex + Gemini' : 'Local fallback: regex-only';
+  }
+
+  analyzing.remove();
+
+  if (result) appendAnnotation(container, result);
+  container.scrollTop = container.scrollHeight;
+
+  updateRiskMeter(result.riskScore, result.risk, getRiskColor(result.risk));
+  updateSignals(result.signals || []);
+
+  if (result.showAlert || result.risk === 'danger') {
+    setTimeout(() => showAlert(text, result), 400);
+  }
+}
+
+function appendBubble(container, text, dir) {
+  const div = document.createElement('div');
+  div.className = `msg-bubble msg-${dir}`;
+  div.innerHTML = `${escHtml(text)}<div class="msg-time">${timeNow()}</div>`;
+  container.appendChild(div);
+  return div;
+}
+
+function appendAnalyzing(container) {
+  const div = document.createElement('div');
+  div.className = 'analyzing-indicator';
+  div.innerHTML = `SW3 analyzing <div class="dot-anim"><span></span><span></span><span></span></div>`;
+  container.appendChild(div);
+  return div;
+}
+
+function appendAnnotation(container, result) {
+  const div = document.createElement('div');
+  div.className = `annotation ${result.risk}`;
+  const label = { safe: '✓ Safe message', warning: '⚠ Suspicious pattern detected', danger: '⛔ Active scam — do NOT comply' }[result.risk];
+  div.innerHTML = `<div class="ann-title">${label}</div><div class="ann-body">${escHtml(result.summary || '')}</div>`;
+  container.appendChild(div);
+  return div;
+}
+
+function mockAnalyze(text) {
+  const t = text.toLowerCase();
+  const dangerKeywords = ['cbi','ed','nia','arrest','warrant','money laundering','₹','pay','aadhaar linked','गिरफ्तार','arrest हो','trai','customs','narcotics','drug','hawala','do not tell','screen share'];
+  const warnKeywords  = ['block','disconnect','illegal','notice','court','fine','officer','police'];
+  let score = 0;
+  const flags = [];
+  const signals = [];
+
+  dangerKeywords.forEach(k => {
+    if (t.includes(k)) { score += 18; flags.push(k); }
+  });
+  warnKeywords.forEach(k => {
+    if (t.includes(k) && score < 70) score += 10;
+  });
+
+  score = Math.min(score, 98);
+
+  if (score >= 70) {
+    if (flags.some(f => ['cbi','ed','nia','trai','customs','police'].includes(f)))
+      signals.push({ icon: '🚨', label: 'Agency impersonation', detail: 'Claims to be from a law enforcement body' });
+    if (flags.some(f => ['₹','pay','transfer'].includes(f)))
+      signals.push({ icon: '💸', label: 'Payment demand', detail: 'Requests money transfer to avoid legal action' });
+    if (flags.some(f => ['arrest','warrant','गिरफ्तार'].includes(f)))
+      signals.push({ icon: '⚖️', label: 'Illegal arrest threat', detail: 'Threatens arrest — a known coercion tactic' });
+    if (t.includes('do not tell') || t.includes('किसी को मत'))
+      signals.push({ icon: '🔇', label: 'Isolation tactic', detail: 'Instructs victim not to tell family or friends' });
+    return {
+      risk: 'danger', riskScore: score,
+      summary: 'This message contains multiple digital arrest scam indicators — agency impersonation, legal threats, and a payment demand.',
+      flags, signals, showAlert: true,
+    };
+  } else if (score >= 30) {
+    signals.push({ icon: '⚠️', label: 'Suspicious language', detail: 'Contains urgent or threatening phrasing' });
+    return {
+      risk: 'warning', riskScore: score,
+      summary: 'This message contains suspicious patterns. Proceed with caution and verify through official channels.',
+      flags, signals, showAlert: false,
+    };
+  } else {
+    signals.push({ icon: '✅', label: 'No threat detected', detail: 'No coercion, impersonation, or payment demand' });
+    return {
+      risk: 'safe', riskScore: score,
+      summary: 'No scam patterns detected. This appears to be a legitimate message.',
+      flags: [], signals, showAlert: false,
+    };
+  }
+}
+
+function updateRiskMeter(score, label, color) {
+  const fill = document.getElementById('risk-fill');
+  const lbl  = document.getElementById('risk-level-text');
+  fill.style.width = score + '%';
+  fill.style.background = color;
+  lbl.style.color = color;
+  lbl.textContent = label === 'safe' ? 'Safe' : label === 'warning' ? 'Warning' : label === 'danger' ? 'Danger' : label;
+}
+
+function updateSignals(signals) {
+  const list = document.getElementById('signals-list');
+  if (!signals.length) {
+    list.innerHTML = '<div style="font-size:12px;color:var(--text3);padding:6px 0;">No specific signals</div>';
+    return;
+  }
+  list.innerHTML = signals.map(s => `
+    <div class="signal-item">
+      <div class="signal-icon">${s.icon}</div>
+      <div class="signal-text"><strong>${escHtml(s.label)}</strong><br>${escHtml(s.detail)}</div>
+    </div>`).join('');
+}
+
+function getRiskColor(risk) {
+  return { safe: 'var(--safe)', warning: 'var(--warn)', danger: 'var(--danger)' }[risk] || 'var(--text3)';
+}
+
+/* ── ALERT OVERLAY ────────────────────────── */
+function showAlert(msg, result) {
+  const flags = (result.flags || []).map(f => `<div class="alert-flag"><div class="flag-dot"></div>${escHtml(f)}</div>`).join('');
+  document.getElementById('alert-msg').innerHTML = `<strong>Suspicious message detected:</strong><br>"${escHtml(msg.substring(0, 120))}${msg.length > 120 ? '…' : ''}"`;
+  document.getElementById('alert-flags').innerHTML = flags ||
+    `<div class="alert-flag"><div class="flag-dot"></div>Coercion language detected</div>
+     <div class="alert-flag"><div class="flag-dot"></div>Authority impersonation</div>
+     <div class="alert-flag"><div class="flag-dot"></div>Payment demand</div>`;
+  document.getElementById('alert-overlay').classList.add('show');
+}
+
+function closeAlert() {
+  document.getElementById('alert-overlay').classList.remove('show');
+}
+
+function reportAndBlock() {
+  closeAlert();
+  // Bump stats
+  const el = document.getElementById('stat-threats');
+  if (el) el.textContent = parseInt(el.textContent) + 1;
+  showToast('Reported to I4C NCRP. Sender blocked.');
+}
+
+/* ── CALL GUARD ───────────────────────────── */
+function loadCallScenario(idx) {
+  const s = CALL_SCENARIOS[idx];
+
+  // Animate bars
+  setTimeout(() => {
+    setCallSig('deepfake', s.deepfake, typeof s.deepfake === 'number' ? s.deepfake + '%' : s.deepfake);
+    setCallSig('spoof',    s.spoof,    typeof s.spoof === 'number'    ? s.spoof + '%'    : s.spoof);
+    setCallSig('script',   null,       s.script, 'bar-script');
+    setCallSig('coerce',   s.coerce,   typeof s.coerce === 'number'   ? s.coerce + '%'   : s.coerce);
+    document.getElementById('bar-script').style.width = (s.script !== 'None' ? 85 : 5) + '%';
+  }, 200);
+
+  // Render call UI
+  const ui = document.getElementById('call-sim-ui');
+  const riskBorderColor = { safe: 'var(--safe-bd)', warning: 'var(--warn-bd)', danger: 'var(--danger-bd)' }[s.risk];
+
+  if (s.risk === 'safe') {
+    ui.innerHTML = `
+      <div class="call-avatar" style="border-color:var(--safe-bd);background:var(--safe-bg);">📞</div>
+      <div class="call-number">${escHtml(s.number)}</div>
+      <div class="call-location" style="color:var(--safe);">✓ Verified caller</div>
+      <div style="background:var(--safe-bg);border:1px solid var(--safe-bd);border-radius:var(--r);padding:12px 14px;margin:8px 0;font-size:12px;color:#86efac;text-align:center;line-height:1.5;">
+        <strong style="display:block;margin-bottom:4px;">SW3 Shield: No threat detected</strong>
+        This appears to be a legitimate call (scripted demo — low simulated scores).
+      </div>
+      <div style="font-size:11px;color:var(--text3);font-style:italic;padding:0 10px;">"${escHtml(s.transcript)}"</div>
+      <div class="call-actions" style="width:100%;">
+        <button type="button" class="btn-continue" onclick="showToast('Call continued safely.')">Answer Call</button>
+      </div>`;
+  } else {
+    ui.innerHTML = `
+      <div class="call-avatar">📵</div>
+      <div class="call-number">${escHtml(s.number)}</div>
+      <div class="call-location">${escHtml(s.name)}</div>
+      <div class="call-risk-badges">
+        <div class="call-badge red"><span class="badge-num">${s.deepfake}%</span><span class="badge-lbl">Voice (sim.)</span></div>
+        <div class="call-badge amber"><span class="badge-num">${s.spoof}%</span><span class="badge-lbl">Spoofed</span></div>
+        <div class="call-badge purple"><span class="badge-num">${escHtml(s.script)}</span><span class="badge-lbl">Script</span></div>
+      </div>
+      <div class="call-warning-box">
+        <strong>⛔ ${s.risk === 'danger' ? 'SW3 Shield: Scam detected — end this call' : 'SW3 Shield: Suspicious call — stay alert'}</strong>
+        ${escHtml(s.summary)}
+      </div>
+      <div style="font-size:11px;color:var(--text3);font-style:italic;padding:0 10px;text-align:center;">"${escHtml(s.transcript)}"</div>
+      <div class="call-actions" style="width:100%;">
+        <button type="button" class="btn-end" onclick="endCall()">End &amp; Report</button>
+        <button type="button" class="btn-continue" onclick="showToast('Staying on call — stay alert.')">Continue</button>
+      </div>`;
+  }
+}
+
+function setCallSig(id, barPct, label) {
+  const val = document.getElementById('sig-' + id);
+  const bar = document.getElementById('bar-' + id);
+  if (val) val.textContent = label;
+  if (bar && barPct !== null) bar.style.width = barPct + '%';
+}
+
+function endCall() {
+  showToast('Call ended. Reporting to 1930 NCRP portal…');
+  const el = document.getElementById('stat-threats');
+  if (el) el.textContent = parseInt(el.textContent) + 1;
+  setTimeout(() => showToast('Report submitted. Sender flagged.'), 2200);
+}
+
+/* ── UTILS ─────────────────────────────────── */
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function timeNow() {
+  return new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// Close overlay on outside click
+document.getElementById('alert-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeAlert();
+});
+
+document.addEventListener('DOMContentLoaded', function() {
+  updateEngineBadge(DEMO_MODE, { score: 0, flags: [], signals: [] });
+});
+</script>
+</body>
+</html>
