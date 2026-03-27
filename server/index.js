@@ -19,6 +19,11 @@ const upload = multer({
 const PORT = Number(process.env.PORT || 3001)
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || ''
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash'
+const HF_ENDPOINT_URL = String(process.env.HF_ENDPOINT_URL || '').trim()
+const HF_API_TOKEN = String(process.env.HF_API_TOKEN || '').trim()
+const HF_TIMEOUT_MS = Math.max(1000, Number(process.env.HF_TIMEOUT_MS || 5000))
+const SCAM_ML_API_URL = String(process.env.SCAM_ML_API_URL || '').trim()
+const SCAM_ML_TIMEOUT_MS = Math.max(1000, Number(process.env.SCAM_ML_TIMEOUT_MS || 3500))
 
 const SYSTEM_PROMPT = `You are SW3 Shield, an AI safety system protecting Indian users from "digital arrest" and impersonation scams.
 
@@ -374,6 +379,181 @@ function mergeRegexAndNlp(regexResult, nlpResult) {
   }
 }
 
+function scoreToRisk(score) {
+  if (score >= 70) return 'danger'
+  if (score >= 36) return 'warning'
+  return 'safe'
+}
+
+function mlSignalsFromResult(result = {}) {
+  const signals = []
+  const category = String(result.category || '')
+  const flags = Array.isArray(result.flags) ? result.flags.map(String) : []
+
+  const add = (icon, label, detail) => {
+    if (!signals.find((s) => s.label === label)) signals.push({ icon, label, detail })
+  }
+
+  if (category === 'digital_arrest') {
+    add('🏛️', 'Digital arrest pattern', 'ML model matched authority-impersonation coercion patterns.')
+  } else if (category === 'otp_fraud') {
+    add('🔐', 'OTP fraud pattern', 'ML model matched account verification/OTP extraction patterns.')
+  } else if (category === 'courier_scam') {
+    add('📦', 'Courier scam pattern', 'ML model matched parcel/customs urgency scam language.')
+  }
+
+  if (flags.includes('urgency')) add('⏱️', 'Artificial urgency', 'Message pushes immediate action deadlines.')
+  if (flags.includes('authority_impersonation')) add('👮', 'Authority impersonation', 'References police/government authority as pressure.')
+  if (flags.includes('threat')) add('⚖️', 'Threat language', 'Includes arrest/legal-action style intimidation.')
+  if (flags.includes('payment_demand')) add('💸', 'Payment demand', 'Asks for transfer/payment details.')
+  return signals
+}
+
+function normalizeHfClassOutput(payload) {
+  const arr0 = Array.isArray(payload?.[0]) ? payload[0] : Array.isArray(payload) ? payload : []
+  if (!Array.isArray(arr0) || arr0.length === 0) return null
+  const top = [...arr0]
+    .map((x) => ({
+      label: String(x?.label || '').toLowerCase(),
+      score: Number(x?.score || 0),
+    }))
+    .sort((a, b) => b.score - a.score)[0]
+  if (!top || !Number.isFinite(top.score)) return null
+  return top
+}
+
+async function analyzeWithHuggingFace(text) {
+  if (!HF_ENDPOINT_URL || !HF_API_TOKEN) return null
+  const ctl = new AbortController()
+  const timeout = setTimeout(() => ctl.abort(), HF_TIMEOUT_MS)
+  try {
+    const res = await fetch(HF_ENDPOINT_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${HF_API_TOKEN}`,
+      },
+      body: JSON.stringify({ inputs: text }),
+      signal: ctl.signal,
+    })
+    const data = await res.json()
+    if (!res.ok) {
+      const msg = data?.error || data?.message || `Hugging Face request failed (${res.status})`
+      throw new Error(msg)
+    }
+
+    const top = normalizeHfClassOutput(data)
+    if (!top) throw new Error('Unexpected Hugging Face response format')
+
+    const isScamLabel =
+      top.label.includes('scam') || top.label.includes('fraud') || top.label.includes('phish') || top.label === '1'
+    const scamProb = isScamLabel ? top.score : 1 - top.score
+    const score = clamp(Math.round((Number.isFinite(scamProb) ? scamProb : 0) * 100), 0, 100)
+    const risk = scoreToRisk(score)
+
+    const flags = []
+    if (isScamLabel) flags.push('hf_scam_classifier')
+    const signals = []
+    if (isScamLabel) {
+      signals.push({
+        icon: '🤗',
+        label: 'Hugging Face classifier',
+        detail: 'Hosted NLP endpoint flagged this text as suspicious.',
+      })
+    }
+
+    return {
+      risk,
+      riskScore: score,
+      summary: isScamLabel
+        ? `Hosted model flagged this as suspicious (${Math.round(scamProb * 100)}% confidence).`
+        : 'Hosted model sees low scam probability for this message.',
+      flags,
+      signals,
+      showAlert: risk === 'danger',
+      mlMeta: {
+        label: top.label,
+        latencyMs: 0,
+        source: 'huggingface',
+      },
+    }
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
+async function analyzeWithScamMl(text) {
+  if (!SCAM_ML_API_URL) return null
+
+  const ctl = new AbortController()
+  const timeout = setTimeout(() => ctl.abort(), SCAM_ML_TIMEOUT_MS)
+  try {
+    const res = await fetch(SCAM_ML_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text, language: 'auto' }),
+      signal: ctl.signal,
+    })
+    const data = await res.json()
+    if (!res.ok) {
+      const msg = data?.detail || data?.error || `Scam ML request failed (${res.status})`
+      throw new Error(msg)
+    }
+
+    const scamProb = Number(data?.score)
+    const score = Number.isFinite(scamProb) ? clamp(Math.round(scamProb * 100), 0, 100) : 0
+    const risk = scoreToRisk(score)
+    const flags = []
+    if (data?.category && data.category !== 'safe') flags.push(String(data.category))
+    for (const f of Array.isArray(data?.flags) ? data.flags : []) {
+      flags.push(String(f))
+    }
+
+    const summary =
+      data?.label === 'scam'
+        ? `ML classifier flagged this as suspicious (${String(data?.category || 'scam')}).`
+        : 'ML classifier sees low scam probability for this message.'
+
+    return {
+      risk,
+      riskScore: score,
+      summary,
+      flags: Array.from(new Set(flags)),
+      signals: mlSignalsFromResult(data),
+      showAlert: risk === 'danger',
+      mlMeta: {
+        label: String(data?.label || ''),
+        latencyMs: Number(data?.latency_ms || 0),
+      },
+    }
+  } finally {
+    clearTimeout(timeout)
+  }
+}
+
+function mergeWithMl(baseResult, mlResult) {
+  if (!mlResult) return baseResult
+  const combinedScore = Math.max(baseResult?.riskScore || 0, mlResult.riskScore || 0)
+  const combinedRisk =
+    baseResult?.risk === 'danger' || mlResult.risk === 'danger' ? 'danger' : riskFromScore(combinedScore)
+  const combinedSignals = mergeUniqueLabels(baseResult?.signals || [], mlResult.signals || []).filter(Boolean)
+  const combinedFlags = Array.from(new Set([...(baseResult?.flags || []), ...(mlResult.flags || [])]))
+  const summary = mlResult.riskScore >= baseResult.riskScore ? mlResult.summary : baseResult.summary
+
+  return {
+    risk: combinedRisk,
+    riskScore: clamp(combinedScore, 0, 100),
+    summary,
+    flags: combinedFlags,
+    signals: combinedSignals.map((s) => ({
+      icon: s.icon || '⚠️',
+      label: s.label || 'Signal',
+      detail: s.detail || '',
+    })),
+    showAlert: combinedRisk === 'danger',
+  }
+}
+
 app.post('/api/analyze', async (req, res) => {
   try {
     const text = String(req.body?.text || '').trim()
@@ -382,22 +562,29 @@ app.post('/api/analyze', async (req, res) => {
     }
 
     const regexResult = runRegexScorer(text)
+    let mlResult = null
+    // Preferred order: Hugging Face hosted endpoint -> local scam-nlp-ml API.
+    if (HF_ENDPOINT_URL && HF_API_TOKEN) {
+      try {
+        mlResult = await analyzeWithHuggingFace(text)
+      } catch (hfErr) {
+        console.warn('Hugging Face analyze failed:', hfErr?.message || hfErr)
+      }
+    }
+    try {
+      if (!mlResult) mlResult = await analyzeWithScamMl(text)
+    } catch (mlErr) {
+      console.warn('Scam ML analyze failed:', mlErr?.message || mlErr)
+    }
 
-    // If no key, regex-only
+    // If no key, use regex and (if configured) local ML service.
     if (!GEMINI_API_KEY) {
-      return res.json({
-        risk: regexResult.risk,
-        riskScore: regexResult.riskScore,
-        summary: regexResult.summary,
-        flags: regexResult.flags,
-        signals: regexResult.signals,
-        showAlert: regexResult.showAlert,
-      })
+      return res.json(mergeWithMl(regexResult, mlResult))
     }
 
     const nlpResult = await analyzeWithGemini(text)
     const merged = mergeRegexAndNlp(regexResult, nlpResult)
-    return res.json(merged)
+    return res.json(mergeWithMl(merged, mlResult))
   } catch (err) {
     console.error('Analyze error:', err)
     // Fail-safe: never block user by crashing
@@ -463,6 +650,10 @@ app.get('/api/health', (_req, res) => {
     ok: true,
     geminiEnabled: Boolean(GEMINI_API_KEY),
     model: GEMINI_MODEL,
+    hfConfigured: Boolean(HF_ENDPOINT_URL && HF_API_TOKEN),
+    hfEndpointUrl: HF_ENDPOINT_URL || null,
+    scamMlConfigured: Boolean(SCAM_ML_API_URL),
+    scamMlApiUrl: SCAM_ML_API_URL || null,
   })
 })
 

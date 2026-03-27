@@ -2,12 +2,18 @@ import { useMemo, useState } from 'react'
 import { postAnalyzeText } from '../../lib/api'
 import { addActivity } from '../../lib/activity'
 import type { AlertItem, AnalyzeResult } from '../../types/sw3'
+import { useScamDetect } from '../../hooks/useScamDetect'
+import { ThreatAlert } from '../ThreatAlert'
 
 export function AnalyzeMessageCard({ onAlert }: { onAlert?: (a: AlertItem) => void }) {
   const [text, setText] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
   const [result, setResult] = useState<AnalyzeResult | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [sendBlockedResult, setSendBlockedResult] = useState<any | null>(null)
+  const [pendingSend, setPendingSend] = useState(false)
+  const [sentNotice, setSentNotice] = useState<string | null>(null)
+  const { scanMessage, scanMessageDebounced, isApiOnline } = useScamDetect()
 
   const canAnalyze = text.trim().length > 0 && status !== 'loading'
 
@@ -56,6 +62,55 @@ export function AnalyzeMessageCard({ onAlert }: { onAlert?: (a: AlertItem) => vo
     }
   }
 
+  async function onRealtimeScan(nextText: string) {
+    if (nextText.trim().length < 10 || !isApiOnline) return
+    await scanMessageDebounced(nextText)
+  }
+
+  async function sendWithScan() {
+    const payload = text.trim()
+    if (!payload) return
+    setPendingSend(true)
+    setError(null)
+    const data = await scanMessage(payload)
+    if (!data) {
+      setPendingSend(false)
+      return
+    }
+    if (data.label === 'scam') {
+      setSendBlockedResult(data)
+      setSentNotice(null)
+      addActivity({
+        type: 'block',
+        title: `Send blocked: ${String(data.category || 'scam').replace('_', ' ')}`,
+        detail: data.warning || 'Potential scam detected before sending',
+        tone: 'bad',
+      })
+      setPendingSend(false)
+      return
+    }
+    addActivity({
+      type: 'protection',
+      title: 'Message passed pre-send scan',
+      detail: 'No scam indicators detected. Message allowed.',
+      tone: 'good',
+    })
+    setSendBlockedResult(null)
+    setSentNotice('Message sent after safety scan.')
+    setPendingSend(false)
+  }
+
+  function sendAnyway() {
+    addActivity({
+      type: 'protection',
+      title: 'User sent despite warning',
+      detail: sendBlockedResult?.warning || 'User chose to proceed after scam warning.',
+      tone: 'warn',
+    })
+    setSentNotice('Message sent (override).')
+    setSendBlockedResult(null)
+  }
+
   function loadPreset(preset: string) {
     setText(preset)
     setResult(null)
@@ -86,7 +141,12 @@ export function AnalyzeMessageCard({ onAlert }: { onAlert?: (a: AlertItem) => vo
       <textarea
         className="aa-textarea"
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          const next = e.target.value
+          setText(next)
+          setSentNotice(null)
+          onRealtimeScan(next)
+        }}
         placeholder="Paste the suspicious message here…"
         rows={5}
       />
@@ -94,6 +154,9 @@ export function AnalyzeMessageCard({ onAlert }: { onAlert?: (a: AlertItem) => vo
       <div className="aa-analyze-actions">
         <button className="aa-pill-btn" type="button" onClick={analyze} disabled={!canAnalyze}>
           {status === 'loading' ? 'Analyzing…' : 'Analyze'}
+        </button>
+        <button className="aa-pill-btn aa-pill-btn--ghost" type="button" onClick={sendWithScan} disabled={!canAnalyze || pendingSend}>
+          {pendingSend ? 'Checking…' : 'Send (scan first)'}
         </button>
         <button
           className="aa-pill-btn aa-pill-btn--ghost"
@@ -135,6 +198,19 @@ export function AnalyzeMessageCard({ onAlert }: { onAlert?: (a: AlertItem) => vo
       </div>
 
       {error ? <div className="aa-error">{error}</div> : null}
+      {!isApiOnline ? <div className="aa-offline-chip">Scan offline</div> : null}
+      <ThreatAlert result={sendBlockedResult} onDismiss={() => setSendBlockedResult(null)} />
+      {sendBlockedResult ? (
+        <div className="aa-analyze-actions">
+          <button className="aa-pill-btn aa-pill-btn--ghost" type="button" onClick={() => setSendBlockedResult(null)}>
+            Cancel send
+          </button>
+          <button className="aa-pill-btn" type="button" onClick={sendAnyway}>
+            Send anyway
+          </button>
+        </div>
+      ) : null}
+      {sentNotice ? <div className="aa-safe-chip">{sentNotice}</div> : null}
 
       {result ? (
         <div className="aa-result">

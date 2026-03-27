@@ -6,16 +6,18 @@ import { DonutChart } from './components/charts/DonutChart'
 import { LineChart } from './components/charts/LineChart'
 import { AnalyzeImageCard } from './components/cards/AnalyzeImageCard'
 import { AnalyzeMessageCard } from './components/cards/AnalyzeMessageCard'
-import { IconBell, IconBox, IconChart, IconGear, IconGlobe, IconHome, IconScan, IconShield, IconUsers } from './components/icons/SidebarIcons'
+import { IconBell, IconBox, IconChart, IconGear, IconGlobe, IconHome, IconPrivacy, IconScan, IconShield, IconUsers } from './components/icons/SidebarIcons'
 import { SidebarItem } from './components/navigation/SidebarItem'
 import { MiniStat } from './components/stats/MiniStat'
 import { AlertOverlay } from './components/overlay/AlertOverlay'
+import { ScamScanner } from './components/ScamScanner'
 import { SettingsPage } from './pages/SettingsPage'
 import { ProtectionPage } from './pages/ProtectionPage'
 import { QuarantinePage } from './pages/QuarantinePage'
 import { SafeBrowsingPage } from './pages/SafeBrowsingPage'
 import { ScanPage } from './pages/ScanPage'
 import { UpdatesPage } from './pages/UpdatesPage'
+import { PrivacyAuditPage } from './pages/PrivacyAuditPage'
 import type { AlertItem } from './types/sw3'
 import { computeDashboardMetrics } from './lib/dashboardAnalytics'
 import { addActivity, readActivity } from './lib/activity'
@@ -26,6 +28,7 @@ type Section =
   | 'scan'
   | 'quarantine'
   | 'safeBrowsing'
+  | 'privacy'
   | 'updates'
   | 'alerts'
   | 'analytics'
@@ -44,6 +47,7 @@ function App() {
   })
   const [alerts, setAlerts] = useState<AlertItem[]>([])
   const [activityTick, setActivityTick] = useState(0)
+  const [showScannerModal, setShowScannerModal] = useState(false)
 
   useEffect(() => {
     localStorage.setItem('sw3_show_helpline', showHelpline ? '1' : '0')
@@ -89,6 +93,7 @@ function App() {
           <SidebarItem active={section === 'scan'} label="Scan" icon={<IconScan />} onClick={() => setSection('scan')} />
           <SidebarItem active={section === 'quarantine'} label="Quarantine" icon={<IconBox />} onClick={() => setSection('quarantine')} />
           <SidebarItem active={section === 'safeBrowsing'} label="Safe Browsing" icon={<IconGlobe />} onClick={() => setSection('safeBrowsing')} />
+          <SidebarItem active={section === 'privacy'} label="Privacy audit" icon={<IconPrivacy />} onClick={() => setSection('privacy')} />
           <SidebarItem active={section === 'updates'} label="Updates" icon={<IconChart />} onClick={() => setSection('updates')} />
           <SidebarItem active={section === 'alerts'} label="Alerts" icon={<IconBell />} onClick={() => setSection('alerts')} />
           <SidebarItem active={section === 'analytics'} label="Analytics" icon={<IconChart />} onClick={() => setSection('analytics')} />
@@ -124,9 +129,11 @@ function App() {
                         ? 'Quarantine'
                         : section === 'safeBrowsing'
                           ? 'Safe Browsing'
-                          : section === 'updates'
-                            ? 'Updates'
-                            : 'Dashboard'}
+                          : section === 'privacy'
+                            ? 'Privacy audit'
+                            : section === 'updates'
+                              ? 'Updates'
+                              : 'Dashboard'}
             </div>
             <h1 className="aa-topbar-title">
               {section === 'overview'
@@ -141,9 +148,11 @@ function App() {
                         ? 'Isolated suspicious items'
                         : section === 'safeBrowsing'
                           ? 'Check links for phishing risk'
-                          : section === 'updates'
-                            ? 'Definitions & activity'
-                            : 'Security dashboard'}
+                          : section === 'privacy'
+                            ? 'Browser privacy posture & data exposure'
+                            : section === 'updates'
+                              ? 'Definitions & activity'
+                              : 'Security dashboard'}
             </h1>
           </div>
 
@@ -180,6 +189,8 @@ function App() {
           <QuarantinePage />
         ) : section === 'safeBrowsing' ? (
           <SafeBrowsingPage />
+        ) : section === 'privacy' ? (
+          <PrivacyAuditPage />
         ) : section === 'updates' ? (
           <UpdatesPage />
         ) : (
@@ -348,6 +359,12 @@ function App() {
           Call 1930
         </a>
       ) : null}
+
+      <button className="aa-scan-fab" type="button" onClick={() => setShowScannerModal(true)}>
+        Scan
+      </button>
+
+      {showScannerModal ? <ScamScanner onClose={() => setShowScannerModal(false)} /> : null}
     </div>
   )
 }

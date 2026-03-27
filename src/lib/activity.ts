@@ -1,7 +1,17 @@
 export type ActivityEvent = {
   id: string
   at: number
-  type: 'analyze' | 'scan' | 'quarantine' | 'restore' | 'update' | 'web_check' | 'protection' | 'resolved' | 'block'
+  type:
+    | 'analyze'
+    | 'scan'
+    | 'quarantine'
+    | 'restore'
+    | 'update'
+    | 'web_check'
+    | 'protection'
+    | 'resolved'
+    | 'block'
+    | 'privacy_audit'
   title: string
   detail?: string
   tone?: 'good' | 'warn' | 'bad' | 'neutral'
@@ -29,6 +39,7 @@ export function addActivity(ev: Omit<ActivityEvent, 'id' | 'at'> & { id?: string
     title: ev.title,
     detail: ev.detail,
     tone: ev.tone,
+    meta: ev.meta,
   }
   const next = [event, ...readActivity()].slice(0, 60)
   localStorage.setItem(KEY, JSON.stringify(next))
