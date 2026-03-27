@@ -79,12 +79,12 @@ export function computeDashboardMetrics(now = Date.now()): DashboardMetrics {
     const value = Math.round((count / donutTotal) * 100)
     const color =
       label === 'Digital Arrest'
-        ? '#16a34a'
+        ? '#15803d'
         : label === 'Phishing'
-          ? '#60a5fa'
+          ? '#0ea5e9'
           : label === 'OTP Fraud'
-            ? '#a78bfa'
-            : '#f59e0b'
+            ? '#8b5cf6'
+            : '#ffcc00'
     return { label, value, color }
   })
 

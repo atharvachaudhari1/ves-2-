@@ -19,8 +19,8 @@ body {
     -apple-system,
     'Segoe UI',
     sans-serif;
-  background: var(--dashboard-bg);
-  color: var(--dashboard-text);
+  background: var(--dashboard-bg, #fdf5d1);
+  color: var(--dashboard-text, #000000);
 }
 
 #root {

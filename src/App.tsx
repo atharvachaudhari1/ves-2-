@@ -258,9 +258,9 @@ function App() {
 
                 <div className="aa-mini-chart">
                   <AreaSpark
-                    topColor="#16a34a"
-                    bottomColor="#86efac"
-                    strokeColor="#16a34a"
+                    topColor="#4ade80"
+                    bottomColor="#4ade80"
+                    strokeColor="#000000"
                     values={[5, 6, 4, 8, 9, 7, 10, 11, 8, 7, 9]}
                   />
                 </div>
