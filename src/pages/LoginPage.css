@@ -1,0 +1,177 @@
+/* Login — matches Landing / App neobrutalist tokens */
+
+.auth {
+  min-height: 100svh;
+  background-color: var(--nb-bg-page, #f9edc7);
+  background-image:
+    linear-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
+  background-size: 28px 28px;
+  color: var(--nb-text, #000);
+  font-family: var(--font-body, 'DM Sans', system-ui, sans-serif);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+.auth-panel {
+  width: 100%;
+  max-width: 420px;
+  background: var(--nb-card, #fff);
+  border: var(--nb-border-w, 2px) solid var(--nb-border, #000);
+  border-radius: var(--nb-radius, 12px);
+  box-shadow: var(--nb-shadow-lg, 5px 5px 0 0 #000);
+  padding: 28px 26px 30px;
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.auth-brand-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--nb-radius-sm, 8px);
+  background: var(--nb-yellow, #ffcc00);
+  border: var(--nb-border-w, 2px) solid var(--nb-border, #000);
+  box-shadow: 3px 3px 0 0 var(--nb-border, #000);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display, 'Archivo', sans-serif);
+  font-weight: 900;
+  font-size: 18px;
+}
+
+.auth-brand-text {
+  font-family: var(--font-display, 'Archivo', sans-serif);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  font-size: 1.05rem;
+  line-height: 1.15;
+}
+
+.auth-brand-sub {
+  font-size: 12px;
+  color: var(--nb-muted, #292524);
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.auth-title {
+  font-family: var(--font-display, 'Archivo', sans-serif);
+  font-weight: 900;
+  font-size: 1.45rem;
+  letter-spacing: -0.03em;
+  margin: 0 0 6px;
+}
+
+.auth-lead {
+  margin: 0 0 22px;
+  font-size: 14px;
+  color: var(--nb-muted, #292524);
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.auth-field {
+  margin-bottom: 16px;
+}
+
+.auth-label {
+  display: block;
+  font-family: var(--font-display, 'Archivo', sans-serif);
+  font-weight: 800;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 8px;
+}
+
+.auth-input {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 15px;
+  font-family: var(--font-body, 'DM Sans', system-ui, sans-serif);
+  border: var(--nb-border-w, 2px) solid var(--nb-border, #000);
+  border-radius: var(--nb-radius-sm, 8px);
+  background: var(--nb-bg, #fdf5d1);
+  box-shadow: 2px 2px 0 0 var(--nb-border, #000);
+}
+
+.auth-input:focus {
+  outline: none;
+  background: #fff;
+  box-shadow: 3px 3px 0 0 var(--nb-yellow, #ffcc00);
+}
+
+.auth-input::placeholder {
+  color: #78716c;
+  font-weight: 500;
+}
+
+.auth-error {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #991b1b;
+  background: rgba(239, 68, 68, 0.15);
+  border: var(--nb-border-w, 2px) solid var(--nb-border, #000);
+  border-radius: var(--nb-radius-sm, 8px);
+}
+
+.auth-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.auth-btn {
+  font-family: var(--font-display, 'Archivo', sans-serif);
+  font-weight: 800;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 14px 18px;
+  border-radius: var(--nb-radius-sm, 8px);
+  border: var(--nb-border-w, 2px) solid var(--nb-border, #000);
+  box-shadow: var(--nb-shadow-btn, 4px 4px 0 0 #000);
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+
+.auth-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 0 #000;
+}
+
+.auth-btn--primary {
+  background: var(--nb-yellow, #ffcc00);
+  color: #000;
+}
+
+.auth-btn--ghost {
+  background: #fff;
+  color: #000;
+}
+
+.auth-hint {
+  margin: 18px 0 0;
+  font-size: 12px;
+  color: var(--nb-muted, #292524);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.auth-hint code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  background: rgba(0, 0, 0, 0.06);
+  padding: 2px 6px;
+  border-radius: 4px;
+}

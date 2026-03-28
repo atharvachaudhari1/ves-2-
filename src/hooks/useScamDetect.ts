@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { getHealth } from '../lib/api'
 
 type AnalyzeResult = {
   score: number
@@ -138,11 +139,9 @@ export function useScamDetect() {
 
   const checkHealth = useCallback(async () => {
     try {
-      const healthUrl = apiBase ? `${apiBase}/health` : '/api/health'
-      const r = await fetch(healthUrl)
-      const data = (await r.json().catch(() => ({}))) as any
-      setIsApiOnline(Boolean(r.ok && isHealthyPayload(data)))
-      return Boolean(r.ok)
+      const data = await getHealth({ apiBase: apiBase || undefined })
+      setIsApiOnline(isHealthyPayload(data))
+      return true
     } catch {
       setIsApiOnline(false)
       return false
@@ -199,7 +198,7 @@ export function useScamDetect() {
         debounceRef.current = window.setTimeout(async () => {
           const data = await scanMessage(text)
           resolve(data)
-        }, 600)
+        }, 3500)
       }),
     [scanMessage],
   )

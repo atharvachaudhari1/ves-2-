@@ -18,6 +18,9 @@ public/gemini-local.js
 # Backend secrets
 server/.env
 
+# Local experiment (not part of main app)
+scam-backend/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

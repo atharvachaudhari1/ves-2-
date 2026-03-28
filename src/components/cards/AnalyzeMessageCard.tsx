@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
-import { postAnalyzeText } from '../../lib/api'
+import { mapCheckScamToAnalyzeResult, postAnalyzeText, postCheckScamMessage } from '../../lib/api'
 import { addActivity } from '../../lib/activity'
-import type { AlertItem, AnalyzeResult } from '../../types/sw3'
+import type { AlertItem, AnalyzeResult, CheckScamResult } from '../../types/sw3'
 import { useScamDetect } from '../../hooks/useScamDetect'
 import { ThreatAlert } from '../ThreatAlert'
 
@@ -10,10 +10,11 @@ export function AnalyzeMessageCard({ onAlert }: { onAlert?: (a: AlertItem) => vo
   const [status, setStatus] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
   const [result, setResult] = useState<AnalyzeResult | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [checkScam, setCheckScam] = useState<CheckScamResult | null>(null)
   const [sendBlockedResult, setSendBlockedResult] = useState<any | null>(null)
   const [pendingSend, setPendingSend] = useState(false)
   const [sentNotice, setSentNotice] = useState<string | null>(null)
-  const { scanMessage, scanMessageDebounced, isApiOnline } = useScamDetect()
+  const { scanMessage, isApiOnline } = useScamDetect()
 
   const canAnalyze = text.trim().length > 0 && status !== 'loading'
 
@@ -30,8 +31,17 @@ export function AnalyzeMessageCard({ onAlert }: { onAlert?: (a: AlertItem) => vo
     if (!payload) return
     setStatus('loading')
     setError(null)
+    setCheckScam(null)
     try {
-      const data = await postAnalyzeText(payload)
+      let data: AnalyzeResult
+      try {
+        const cs = await postCheckScamMessage(payload)
+        setCheckScam(cs)
+        data = mapCheckScamToAnalyzeResult(cs)
+      } catch {
+        setCheckScam(null)
+        data = await postAnalyzeText(payload)
+      }
       setResult(data)
       setStatus('done')
       addActivity({
@@ -60,11 +70,6 @@ export function AnalyzeMessageCard({ onAlert }: { onAlert?: (a: AlertItem) => vo
       setStatus('error')
       setError(e instanceof Error ? e.message : 'Unknown error')
     }
-  }
-
-  async function onRealtimeScan(nextText: string) {
-    if (nextText.trim().length < 10 || !isApiOnline) return
-    await scanMessageDebounced(nextText)
   }
 
   async function sendWithScan() {
@@ -114,6 +119,7 @@ export function AnalyzeMessageCard({ onAlert }: { onAlert?: (a: AlertItem) => vo
   function loadPreset(preset: string) {
     setText(preset)
     setResult(null)
+    setCheckScam(null)
     setStatus('idle')
     setError(null)
   }
@@ -135,7 +141,8 @@ export function AnalyzeMessageCard({ onAlert }: { onAlert?: (a: AlertItem) => vo
       </div>
 
       <div className="aa-analyze-sub">
-        Paste text in <strong>English</strong> or major Indian languages (Hindi, Tamil, Telugu, Bengali, Marathi, etc.).
+        Paste text in <strong>English</strong> or major Indian languages (Hindi, Tamil, Telugu, Bengali, Marathi, etc.). Online AI
+        runs on <strong>Analyze</strong> / <strong>Send (scan first)</strong> only — not while typing — to limit requests.
       </div>
 
       <textarea
@@ -145,7 +152,6 @@ export function AnalyzeMessageCard({ onAlert }: { onAlert?: (a: AlertItem) => vo
           const next = e.target.value
           setText(next)
           setSentNotice(null)
-          onRealtimeScan(next)
         }}
         placeholder="Paste the suspicious message here…"
         rows={5}
@@ -164,6 +170,7 @@ export function AnalyzeMessageCard({ onAlert }: { onAlert?: (a: AlertItem) => vo
           onClick={() => {
             setText('')
             setResult(null)
+            setCheckScam(null)
             setStatus('idle')
             setError(null)
           }}
@@ -211,6 +218,32 @@ export function AnalyzeMessageCard({ onAlert }: { onAlert?: (a: AlertItem) => vo
         </div>
       ) : null}
       {sentNotice ? <div className="aa-safe-chip">{sentNotice}</div> : null}
+
+      {checkScam ? (
+        <div className="aa-result aa-check-scam-demo">
+          <div className="aa-result-row">
+            <div className="aa-result-label">Classifier output</div>
+            <div className="aa-check-scam-lines">
+              <p className="aa-check-scam-line">
+                🚨 <strong>{checkScam.label}</strong> · 📊 Score <strong>{Math.round(checkScam.scam_score)}%</strong>
+              </p>
+              <p className="aa-check-scam-line">
+                📈 Confidence <strong>{Math.round(checkScam.confidence ?? checkScam.scam_score)}%</strong>
+              </p>
+              <p className="aa-check-scam-line">
+                🔌 Source <strong>{checkScam.source}</strong>
+              </p>
+              <p className="aa-check-scam-line">🧠 {checkScam.reason}</p>
+              {checkScam.scam_type ? (
+                <p className="aa-check-scam-line">📎 Type: {checkScam.scam_type}</p>
+              ) : null}
+              <div className="aa-check-scam-meta">
+                <span className="aa-chip aa-chip--good">{checkScam.source}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {result ? (
         <div className="aa-result">

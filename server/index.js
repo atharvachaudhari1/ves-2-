@@ -1,10 +1,13 @@
 import express from 'express'
+import cors from 'cors'
 import dotenv from 'dotenv'
 import multer from 'multer'
+import { detectMessage } from './scamDetector.js'
 import { execFile } from 'node:child_process'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { createHash } from 'node:crypto'
 import { promisify } from 'node:util'
 import { fileURLToPath } from 'node:url'
 
@@ -15,6 +18,7 @@ dotenv.config({ path: join(__dirname, '.env') })
 dotenv.config()
 
 const app = express()
+app.use(cors())
 app.use(express.json({ limit: '3mb' }))
 
 const upload = multer({
@@ -23,13 +27,57 @@ const upload = multer({
 })
 
 const PORT = Number(process.env.PORT || 3001)
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || ''
+
+function parseGeminiKeyList() {
+  const ordered = []
+  const one = String(process.env.GEMINI_API_KEY || '').trim()
+  if (one) ordered.push(one)
+  for (const part of String(process.env.GEMINI_API_KEYS || '').split(',')) {
+    const k = part.trim()
+    if (k) ordered.push(k)
+  }
+  return [...new Set(ordered)]
+}
+
+const GEMINI_KEYS = parseGeminiKeyList()
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.0-flash'
+
+function isRetryableGeminiQuotaError(msg) {
+  return /quota|exceeded|RESOURCE_EXHAUSTED|429|rate limit|free_tier/i.test(String(msg || ''))
+}
 const HF_ENDPOINT_URL = String(process.env.HF_ENDPOINT_URL || '').trim()
 const HF_API_TOKEN = String(process.env.HF_API_TOKEN || '').trim()
 const HF_TIMEOUT_MS = Math.max(1000, Number(process.env.HF_TIMEOUT_MS || 5000))
 const SCAM_ML_API_URL = String(process.env.SCAM_ML_API_URL || '').trim()
 const SCAM_ML_TIMEOUT_MS = Math.max(1000, Number(process.env.SCAM_ML_TIMEOUT_MS || 3500))
+/** When 1: only text message APIs stay active (check-scam + analyze); image/PDF/HF/ML extras off. */
+const MESSAGES_API_ONLY = String(process.env.SW3_MESSAGES_API_ONLY || '').trim() === '1'
+
+const ANALYZE_CACHE_TTL_MS = Number(process.env.GEMINI_CACHE_TTL_MS ?? 120000)
+const ANALYZE_CACHE_MAX = Number(process.env.GEMINI_CACHE_MAX ?? 400)
+const analyzeResponseCache = new Map()
+
+function analyzeCacheKey(text) {
+  return createHash('sha256').update(String(text), 'utf8').digest('hex')
+}
+
+function analyzeCacheGet(text) {
+  if (ANALYZE_CACHE_TTL_MS <= 0) return null
+  const e = analyzeResponseCache.get(analyzeCacheKey(text))
+  if (!e || e.exp <= Date.now()) return null
+  return e.payload
+}
+
+function analyzeCacheSet(text, payload) {
+  if (ANALYZE_CACHE_TTL_MS <= 0) return
+  while (analyzeResponseCache.size >= ANALYZE_CACHE_MAX) {
+    analyzeResponseCache.delete(analyzeResponseCache.keys().next().value)
+  }
+  analyzeResponseCache.set(analyzeCacheKey(text), {
+    exp: Date.now() + ANALYZE_CACHE_TTL_MS,
+    payload: JSON.parse(JSON.stringify(payload)),
+  })
+}
 
 let pdflatexCache = null
 
@@ -269,12 +317,15 @@ function runRegexScorer(rawText) {
   }
 }
 
-async function analyzeWithGemini(text) {
+async function analyzeWithGeminiUsingKey(text, apiKey) {
+  if (String(process.env.GEMINI_LOG_CALLS || '').trim() === '1') {
+    console.log(`[analyze] Gemini REST request (model=${GEMINI_MODEL})`)
+  }
   const url =
     'https://generativelanguage.googleapis.com/v1beta/models/' +
     encodeURIComponent(GEMINI_MODEL) +
     ':generateContent?key=' +
-    encodeURIComponent(GEMINI_API_KEY)
+    encodeURIComponent(apiKey)
 
   const res = await fetch(url, {
     method: 'POST',
@@ -314,12 +365,27 @@ async function analyzeWithGemini(text) {
   }
 }
 
-async function analyzeImageWithGemini({ base64, mimeType, filename }) {
+async function analyzeWithGemini(text) {
+  let lastErr = null
+  for (const apiKey of GEMINI_KEYS) {
+    try {
+      return await analyzeWithGeminiUsingKey(text, apiKey)
+    } catch (e) {
+      lastErr = e instanceof Error ? e : new Error(String(e))
+      const msg = lastErr.message
+      if (GEMINI_KEYS.length > 1 && isRetryableGeminiQuotaError(msg)) continue
+      throw lastErr
+    }
+  }
+  throw lastErr || new Error('Gemini: no API keys configured')
+}
+
+async function analyzeImageWithGeminiUsingKey({ base64, mimeType, filename, apiKey }) {
   const url =
     'https://generativelanguage.googleapis.com/v1beta/models/' +
     encodeURIComponent(GEMINI_MODEL) +
     ':generateContent?key=' +
-    encodeURIComponent(GEMINI_API_KEY)
+    encodeURIComponent(apiKey)
 
   const IMAGE_SYSTEM_PROMPT = `You are SW3 Shield, an AI safety system protecting Indian users from digital fraud.
 
@@ -398,6 +464,20 @@ Be conservative: do not invent text not present; if unreadable, state that clear
     extractedIndicators:
       parsed.extractedIndicators && typeof parsed.extractedIndicators === 'object' ? parsed.extractedIndicators : {},
   }
+}
+
+async function analyzeImageWithGemini({ base64, mimeType, filename }) {
+  let lastErr = null
+  for (const apiKey of GEMINI_KEYS) {
+    try {
+      return await analyzeImageWithGeminiUsingKey({ base64, mimeType, filename, apiKey })
+    } catch (e) {
+      lastErr = e instanceof Error ? e : new Error(String(e))
+      if (GEMINI_KEYS.length > 1 && isRetryableGeminiQuotaError(lastErr.message)) continue
+      throw lastErr
+    }
+  }
+  throw lastErr || new Error('Gemini: no API keys configured')
 }
 
 function mergeRegexAndNlp(regexResult, nlpResult) {
@@ -605,6 +685,23 @@ function mergeWithMl(baseResult, mlResult) {
   }
 }
 
+async function handleCheckScam(req, res) {
+  try {
+    const message = String(req.body?.message ?? req.body?.text ?? '').trim()
+    if (!message) {
+      return res.status(400).json({ error: 'Missing field: message' })
+    }
+    const result = await detectMessage(message)
+    return res.json(result)
+  } catch (e) {
+    console.error('[check-scam]', e)
+    return res.status(500).json({ error: 'Detection failed' })
+  }
+}
+
+app.post('/check-scam', handleCheckScam)
+app.post('/api/check-scam', handleCheckScam)
+
 app.post('/api/analyze', async (req, res) => {
   try {
     const text = String(req.body?.text || '').trim()
@@ -612,47 +709,65 @@ app.post('/api/analyze', async (req, res) => {
       return res.status(400).json({ error: 'Missing field: text' })
     }
 
+    const cached = analyzeCacheGet(text)
+    if (cached) return res.json(cached)
+
     const regexResult = runRegexScorer(text)
     let mlResult = null
-    // Preferred order: Hugging Face hosted endpoint -> optional SCAM_ML_API_URL service.
-    if (HF_ENDPOINT_URL && HF_API_TOKEN) {
-      try {
-        mlResult = await analyzeWithHuggingFace(text)
-      } catch (hfErr) {
-        console.warn('Hugging Face analyze failed:', hfErr?.message || hfErr)
+    if (!MESSAGES_API_ONLY) {
+      // Preferred order: Hugging Face hosted endpoint -> optional SCAM_ML_API_URL service.
+      if (HF_ENDPOINT_URL && HF_API_TOKEN) {
+        try {
+          mlResult = await analyzeWithHuggingFace(text)
+        } catch (hfErr) {
+          console.warn('Hugging Face analyze failed:', hfErr?.message || hfErr)
+        }
       }
-    }
-    try {
-      if (!mlResult) mlResult = await analyzeWithScamMl(text)
-    } catch (mlErr) {
-      console.warn('Scam ML analyze failed:', mlErr?.message || mlErr)
+      try {
+        if (!mlResult) mlResult = await analyzeWithScamMl(text)
+      } catch (mlErr) {
+        console.warn('Scam ML analyze failed:', mlErr?.message || mlErr)
+      }
     }
 
     // If no key, use regex and (if configured) local ML service.
-    if (!GEMINI_API_KEY) {
-      return res.json(mergeWithMl(regexResult, mlResult))
+    if (!GEMINI_KEYS.length) {
+      const out = mergeWithMl(regexResult, mlResult)
+      analyzeCacheSet(text, out)
+      return res.json(out)
     }
 
     const nlpResult = await analyzeWithGemini(text)
     const merged = mergeRegexAndNlp(regexResult, nlpResult)
-    return res.json(mergeWithMl(merged, mlResult))
+    const out = mergeWithMl(merged, mlResult)
+    analyzeCacheSet(text, out)
+    return res.json(out)
   } catch (err) {
     console.error('Analyze error:', err)
     // Fail-safe: never block user by crashing
     const regexResult = runRegexScorer(String(req.body?.text || ''))
-    return res.status(200).json({
+    const text = String(req.body?.text || '').trim()
+    const fallback = {
       risk: regexResult.risk,
       riskScore: regexResult.riskScore,
-      summary: 'NLP analysis failed; local pattern rules were applied instead.',
+      summary: 'Online AI is not available. Local pattern rules were applied instead.',
       flags: regexResult.flags,
       signals: regexResult.signals,
       showAlert: regexResult.showAlert,
-    })
+    }
+    if (text) analyzeCacheSet(text, fallback)
+    return res.status(200).json(fallback)
   }
 })
 
 app.post('/api/analyze-image', upload.single('file'), async (req, res) => {
   try {
+    if (MESSAGES_API_ONLY) {
+      return res.status(503).json({
+        error: 'messages_api_only',
+        message: 'Image analysis is off while SW3_MESSAGES_API_ONLY=1 (text analyze-message only).',
+      })
+    }
     const file = req.file
     if (!file) return res.status(400).json({ error: 'Missing file upload (field name: file)' })
 
@@ -671,14 +786,19 @@ app.post('/api/analyze-image', upload.single('file'), async (req, res) => {
       })
     }
 
-    if (!GEMINI_API_KEY) {
+    if (!GEMINI_KEYS.length) {
       return res.json({
         risk: 'warning',
         riskScore: 45,
-        summary: 'Image analysis requires Gemini to be enabled on the backend.',
-        flags: ['gemini_disabled'],
-        findings: [{ label: 'AI analysis disabled', detail: 'Set GEMINI_API_KEY in server/.env and restart the server.' }],
-        recommendedActions: ['Enable Gemini on backend', 'If urgent, call 1930 and avoid sharing OTP/UPI details'],
+        summary: 'Online AI is not available for image analysis.',
+        flags: ['online_ai_disabled'],
+        findings: [
+          {
+            label: 'Online AI unavailable',
+            detail: 'Configure the backend API key for image analysis, or use text analyze.',
+          },
+        ],
+        recommendedActions: ['Enable online AI on the server if needed', 'If urgent, call 1930 and avoid sharing OTP/UPI details'],
         extractedIndicators: {},
       })
     }
@@ -698,6 +818,12 @@ app.post('/api/analyze-image', upload.single('file'), async (req, res) => {
 
 app.post('/api/report/compile-pdf', async (req, res) => {
   try {
+    if (MESSAGES_API_ONLY) {
+      return res.status(503).json({
+        error: 'messages_api_only',
+        message: 'Server PDF compile is off while SW3_MESSAGES_API_ONLY=1 (text analyze-message only).',
+      })
+    }
     const latex = String(req.body?.latex ?? '')
     if (!latex.trim()) {
       return res.status(400).json({ error: 'Missing latex' })
@@ -725,17 +851,22 @@ app.post('/api/report/compile-pdf', async (req, res) => {
 app.get('/api/health', async (_req, res) => {
   res.json({
     ok: true,
-    geminiEnabled: Boolean(GEMINI_API_KEY),
+    messagesApiOnly: MESSAGES_API_ONLY,
+    geminiEnabled: GEMINI_KEYS.length > 0,
+    geminiKeyCount: GEMINI_KEYS.length,
     model: GEMINI_MODEL,
-    hfConfigured: Boolean(HF_ENDPOINT_URL && HF_API_TOKEN),
-    hfEndpointUrl: HF_ENDPOINT_URL || null,
-    scamMlConfigured: Boolean(SCAM_ML_API_URL),
-    scamMlApiUrl: SCAM_ML_API_URL || null,
-    pdflatex: await isPdflatexAvailable(),
+    hfConfigured: MESSAGES_API_ONLY ? false : Boolean(HF_ENDPOINT_URL && HF_API_TOKEN),
+    hfEndpointUrl: MESSAGES_API_ONLY ? null : HF_ENDPOINT_URL || null,
+    scamMlConfigured: MESSAGES_API_ONLY ? false : Boolean(SCAM_ML_API_URL),
+    scamMlApiUrl: MESSAGES_API_ONLY ? null : SCAM_ML_API_URL || null,
+    pdflatex: MESSAGES_API_ONLY ? false : await isPdflatexAvailable(),
   })
 })
 
 app.listen(PORT, () => {
   console.log(`[SW3] API server listening on http://localhost:${PORT}`)
+  console.log(
+    `[SW3] Gemini: ${GEMINI_KEYS.length} key(s), model=${GEMINI_MODEL}, messagesApiOnly=${MESSAGES_API_ONLY}`,
+  )
 })
 

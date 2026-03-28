@@ -27,8 +27,20 @@ export type ImageReport = {
 
 export type Health = {
   ok: boolean
+  messagesApiOnly?: boolean
   geminiEnabled?: boolean
+  geminiKeyCount?: number
   model?: string
+}
+
+/** 3-layer pipeline: rules → Hugging Face → fallback (`POST /api/check-scam` or `/check-scam`). */
+export type CheckScamResult = {
+  label: string
+  scam_score: number
+  reason: string
+  scam_type: string
+  source: 'Rule Engine' | 'Hugging Face' | 'Fallback AI'
+  confidence?: number
 }
 
 export type AlertKind = 'message' | 'image'

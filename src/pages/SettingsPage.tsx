@@ -17,7 +17,7 @@ export function SettingsPage({
     setLoading(true)
     setHealthErr(null)
     try {
-      const data = await getHealth()
+      const data = await getHealth({ force: true })
       setHealth(data)
     } catch (e) {
       setHealth(null)
@@ -72,8 +72,16 @@ export function SettingsPage({
             <div className="aa-kv-val">{health?.ok ? 'Connected' : 'Unavailable'}</div>
           </div>
           <div className="aa-kv-row">
+            <div className="aa-kv-key">Backend mode</div>
+            <div className="aa-kv-val">{health?.messagesApiOnly ? 'Text analyze only' : 'Full APIs'}</div>
+          </div>
+          <div className="aa-kv-row">
             <div className="aa-kv-key">Gemini</div>
-            <div className="aa-kv-val">{health?.geminiEnabled ? 'Enabled' : 'Regex-only'}</div>
+            <div className="aa-kv-val">
+              {health?.geminiEnabled
+                ? `Enabled (${health?.geminiKeyCount ?? '—'} key${(health?.geminiKeyCount ?? 0) === 1 ? '' : 's'})`
+                : 'Regex-only'}
+            </div>
           </div>
           <div className="aa-kv-row">
             <div className="aa-kv-key">Model</div>

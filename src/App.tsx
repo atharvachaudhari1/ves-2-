@@ -8,6 +8,7 @@ import { AnalyzeImageCard } from './components/cards/AnalyzeImageCard'
 import { AnalyzeMessageCard } from './components/cards/AnalyzeMessageCard'
 import { IconBell, IconBox, IconChart, IconGear, IconGlobe, IconHome, IconPrivacy, IconReport, IconScan, IconShield, IconUsers } from './components/icons/SidebarIcons'
 import { SidebarItem } from './components/navigation/SidebarItem'
+import { SidebarSection } from './components/navigation/SidebarSection'
 import { MiniStat } from './components/stats/MiniStat'
 import { AlertOverlay } from './components/overlay/AlertOverlay'
 import { ScamScanner } from './components/ScamScanner'
@@ -19,8 +20,10 @@ import { ScanPage } from './pages/ScanPage'
 import { UpdatesPage } from './pages/UpdatesPage'
 import { PrivacyAuditPage } from './pages/PrivacyAuditPage'
 import { LandingPage } from './pages/LandingPage'
+import { LoginPage } from './pages/LoginPage'
 import { ReportPage } from './pages/ReportPage'
 import type { AlertItem } from './types/sw3'
+import { clearSessionUser, readSessionUser, type SessionUser } from './lib/authSession'
 import { computeDashboardMetrics } from './lib/dashboardAnalytics'
 import { addActivity, readActivity } from './lib/activity'
 
@@ -51,8 +54,25 @@ type Section =
   | 'customers'
   | 'settings'
 
+const SECTION_HEAD: Record<Section, { kicker: string; title: string }> = {
+  overview: { kicker: 'Threat Analytics Overview', title: 'Real-time scam detection dashboard' },
+  report: { kicker: 'Incident reporting', title: 'Structured fraud reports & helplines' },
+  protection: { kicker: 'Protection', title: 'Real-time shields & controls' },
+  scan: { kicker: 'Surface & file analysis', title: 'Multi-stage scans with detailed findings' },
+  quarantine: { kicker: 'Quarantine', title: 'Isolated suspicious items' },
+  safeBrowsing: { kicker: 'Safe Browsing', title: 'Check links for phishing risk' },
+  privacy: { kicker: 'Privacy audit', title: 'Browser privacy posture & data exposure' },
+  updates: { kicker: 'Updates', title: 'Definitions & activity' },
+  alerts: { kicker: 'Alerts', title: 'Notifications & escalations' },
+  analytics: { kicker: 'Analytics', title: 'Security metrics & trends' },
+  customers: { kicker: 'Customers', title: 'People & channels' },
+  settings: { kicker: 'Settings', title: 'Preferences & system status' },
+}
+
 function App() {
   const [inApp, setInApp] = useState<boolean>(() => readInApp())
+  const [sessionUser, setSessionUser] = useState<SessionUser | null>(() => readSessionUser())
+  const [loginFromLanding, setLoginFromLanding] = useState(false)
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
@@ -87,6 +107,19 @@ function App() {
   function exitToLanding() {
     sessionStorage.removeItem(SW3_IN_APP)
     setInApp(false)
+    setLoginFromLanding(false)
+  }
+
+  function signOut() {
+    clearSessionUser()
+    setSessionUser(null)
+    exitToLanding()
+  }
+
+  function onLoginSuccess(user: SessionUser) {
+    setSessionUser(user)
+    setLoginFromLanding(false)
+    enterApp()
   }
 
   const [section, setSection] = useState<Section>('overview')
@@ -122,7 +155,42 @@ function App() {
   const metrics = useMemo(() => computeDashboardMetrics(), [activityTick])
 
   if (!inApp) {
-    return <LandingPage onEnterApp={enterApp} onEnterReport={enterAppWithReport} />
+    if (loginFromLanding) {
+      return (
+        <LoginPage
+          onSuccess={onLoginSuccess}
+          onBack={() => {
+            setLoginFromLanding(false)
+          }}
+        />
+      )
+    }
+    return (
+      <LandingPage
+        onEnterApp={() => {
+          if (sessionUser) enterApp()
+          else setLoginFromLanding(true)
+        }}
+        onEnterReport={() => {
+          if (sessionUser) enterAppWithReport()
+          else {
+            sessionStorage.setItem('sw3_initial_section', 'report')
+            setLoginFromLanding(true)
+          }
+        }}
+      />
+    )
+  }
+
+  if (!sessionUser) {
+    return (
+      <LoginPage
+        onSuccess={onLoginSuccess}
+        onBack={() => {
+          exitToLanding()
+        }}
+      />
+    )
   }
 
   return (
@@ -144,19 +212,29 @@ function App() {
           </div>
         </div>
 
-        <nav className="aa-menu">
-          <SidebarItem active={section === 'overview'} label="Overview" icon={<IconHome />} onClick={() => setSection('overview')} />
-          <SidebarItem active={section === 'report'} label="Report" icon={<IconReport />} onClick={() => setSection('report')} />
-          <SidebarItem active={section === 'protection'} label="Protection" icon={<IconShield />} onClick={() => setSection('protection')} />
-          <SidebarItem active={section === 'scan'} label="Scan" icon={<IconScan />} onClick={() => setSection('scan')} />
-          <SidebarItem active={section === 'quarantine'} label="Quarantine" icon={<IconBox />} onClick={() => setSection('quarantine')} />
-          <SidebarItem active={section === 'safeBrowsing'} label="Safe Browsing" icon={<IconGlobe />} onClick={() => setSection('safeBrowsing')} />
-          <SidebarItem active={section === 'privacy'} label="Privacy audit" icon={<IconPrivacy />} onClick={() => setSection('privacy')} />
-          <SidebarItem active={section === 'updates'} label="Updates" icon={<IconChart />} onClick={() => setSection('updates')} />
-          <SidebarItem active={section === 'alerts'} label="Alerts" icon={<IconBell />} onClick={() => setSection('alerts')} />
-          <SidebarItem active={section === 'analytics'} label="Analytics" icon={<IconChart />} onClick={() => setSection('analytics')} />
-          <SidebarItem active={section === 'customers'} label="Customers" icon={<IconUsers />} onClick={() => setSection('customers')} />
-          <SidebarItem active={section === 'settings'} label="Settings" icon={<IconGear />} onClick={() => setSection('settings')} />
+        <nav className="aa-sidebar-nav" aria-label="Primary navigation">
+          <div className="aa-menu aa-menu--grouped">
+            <SidebarSection title="Home">
+              <SidebarItem active={section === 'overview'} label="Overview" icon={<IconHome />} onClick={() => setSection('overview')} />
+            </SidebarSection>
+            <SidebarSection title="Safety">
+              <SidebarItem active={section === 'report'} label="Report" icon={<IconReport />} onClick={() => setSection('report')} />
+              <SidebarItem active={section === 'protection'} label="Protection" icon={<IconShield />} onClick={() => setSection('protection')} />
+              <SidebarItem active={section === 'scan'} label="Scan" icon={<IconScan />} onClick={() => setSection('scan')} />
+              <SidebarItem active={section === 'quarantine'} label="Quarantine" icon={<IconBox />} onClick={() => setSection('quarantine')} />
+              <SidebarItem active={section === 'safeBrowsing'} label="Safe Browsing" icon={<IconGlobe />} onClick={() => setSection('safeBrowsing')} />
+              <SidebarItem active={section === 'privacy'} label="Privacy audit" icon={<IconPrivacy />} onClick={() => setSection('privacy')} />
+            </SidebarSection>
+            <SidebarSection title="Insights">
+              <SidebarItem active={section === 'updates'} label="Updates" icon={<IconChart />} onClick={() => setSection('updates')} />
+              <SidebarItem active={section === 'alerts'} label="Alerts" icon={<IconBell />} onClick={() => setSection('alerts')} />
+              <SidebarItem active={section === 'analytics'} label="Analytics" icon={<IconChart />} onClick={() => setSection('analytics')} />
+              <SidebarItem active={section === 'customers'} label="Customers" icon={<IconUsers />} onClick={() => setSection('customers')} />
+            </SidebarSection>
+            <SidebarSection title="System">
+              <SidebarItem active={section === 'settings'} label="Settings" icon={<IconGear />} onClick={() => setSection('settings')} />
+            </SidebarSection>
+          </div>
         </nav>
 
         <div className="aa-sidebar-cta">
@@ -168,60 +246,34 @@ function App() {
           <button className="aa-cta-btn" type="button">
             Connect channels
           </button>
-          <button className="aa-ghost-btn" type="button" onClick={exitToLanding} style={{ marginTop: 10, width: '100%' }}>
-            Landing page
-          </button>
+          <div className="aa-sidebar-cta-actions">
+            <button className="aa-ghost-btn" type="button" onClick={exitToLanding}>
+              Landing page
+            </button>
+            <button className="aa-ghost-btn" type="button" onClick={signOut}>
+              Sign out
+            </button>
+          </div>
         </div>
       </aside>
 
       <main className="aa-main">
         <header className="aa-topbar">
           <div className="aa-topbar-left">
-            <div className="aa-topbar-kicker">
-              {section === 'overview'
-                ? 'Threat Analytics Overview'
-                : section === 'settings'
-                  ? 'Settings'
-                  : section === 'report'
-                    ? 'Incident reporting'
-                    : section === 'protection'
-                    ? 'Protection'
-                    : section === 'scan'
-                      ? 'Surface & file analysis'
-                      : section === 'quarantine'
-                        ? 'Quarantine'
-                        : section === 'safeBrowsing'
-                          ? 'Safe Browsing'
-                          : section === 'privacy'
-                            ? 'Privacy audit'
-                            : section === 'updates'
-                              ? 'Updates'
-                              : 'Dashboard'}
-            </div>
-            <h1 className="aa-topbar-title">
-              {section === 'overview'
-                ? 'Real-time scam detection dashboard'
-                : section === 'settings'
-                  ? 'Preferences & system status'
-                  : section === 'report'
-                    ? 'Structured fraud reports & helplines'
-                    : section === 'protection'
-                    ? 'Real-time shields & controls'
-                    : section === 'scan'
-                      ? 'Multi-stage scans with detailed findings'
-                      : section === 'quarantine'
-                        ? 'Isolated suspicious items'
-                        : section === 'safeBrowsing'
-                          ? 'Check links for phishing risk'
-                          : section === 'privacy'
-                            ? 'Browser privacy posture & data exposure'
-                            : section === 'updates'
-                              ? 'Definitions & activity'
-                              : 'Security dashboard'}
-            </h1>
+            <div className="aa-topbar-kicker">{SECTION_HEAD[section].kicker}</div>
+            <h1 className="aa-topbar-title">{SECTION_HEAD[section].title}</h1>
           </div>
-
-          <div className="aa-topbar-right">
+          <div className="aa-topbar-chips" aria-label="Session metrics">
+            <div className="aa-chip aa-chip--good">
+              <span className="aa-chip-dot" aria-hidden />
+              Threats: <strong>{metrics.threatsDetected}</strong>
+            </div>
+            <div className="aa-chip aa-chip--good">
+              <span className="aa-chip-dot" aria-hidden />
+              Resolved: <strong>{metrics.resolved}</strong>
+            </div>
+          </div>
+          <div className="aa-topbar-toolbar">
             {showHelpline ? (
               <a className="aa-helpline-chip" href="tel:1930" title="I4C Cyber Crime Helpline">
                 <span className="aa-helpline-ico" aria-hidden>
@@ -230,20 +282,17 @@ function App() {
                 1930
               </a>
             ) : null}
-            <div className="aa-chip aa-chip--good">
-              <span className="aa-chip-dot" aria-hidden />
-              Threats detected: <strong>{metrics.threatsDetected}</strong>
-            </div>
-            <div className="aa-chip aa-chip--good">
-              <span className="aa-chip-dot" aria-hidden />
-              Resolved: <strong>{metrics.resolved}</strong>
+            <div className="aa-topbar-user" title={sessionUser.email}>
+              <span className="aa-topbar-user-name">{sessionUser.name}</span>
+              <span className="aa-topbar-user-email">{sessionUser.email}</span>
             </div>
             <div className="aa-topbar-search" role="search">
-              <input aria-label="Search" placeholder="Search threats, users, scripts..." />
+              <input aria-label="Search" placeholder="Search threats, scripts…" />
             </div>
           </div>
         </header>
 
+        <div className="aa-page-shell">
         {section === 'settings' ? (
           <SettingsPage showHelpline={showHelpline} onToggleHelpline={setShowHelpline} />
         ) : section === 'report' ? (
@@ -262,7 +311,9 @@ function App() {
           <UpdatesPage />
         ) : (
           <section className="aa-grid">
-            <div className="aa-card aa-card--hero">
+            <div className="aa-grid-primary">
+              <p className="aa-section-eyebrow">Analytics</p>
+              <div className="aa-card aa-card--hero">
               <div className="aa-hero-head">
                 <div>
                   <div className="aa-card-tag">Live</div>
@@ -320,10 +371,13 @@ function App() {
                   />
                 </div>
               </div>
+              </div>
             </div>
 
             <div className="aa-rightcol">
-              <div className="aa-card aa-card--side">
+              <div className="aa-stack-block">
+                <p className="aa-stack-heading">Risk snapshot</p>
+                <div className="aa-card aa-card--side">
                 <div className="aa-card-head">
                   <div>
                     <div className="aa-card-tag aa-card-tag--good">Security</div>
@@ -363,12 +417,18 @@ function App() {
                     </div>
                   </div>
                 </div>
+                </div>
               </div>
 
-              <AnalyzeMessageCard onAlert={pushAlert} />
-              <AnalyzeImageCard onAlert={pushAlert} />
+              <div className="aa-stack-block">
+                <p className="aa-stack-heading">Analyze content</p>
+                <AnalyzeMessageCard onAlert={pushAlert} />
+                <AnalyzeImageCard onAlert={pushAlert} />
+              </div>
 
-              <div className="aa-card aa-card--side">
+              <div className="aa-stack-block">
+                <p className="aa-stack-heading">Recent activity</p>
+                <div className="aa-card aa-card--side">
                 <div className="aa-card-head">
                   <div>
                     <div className="aa-card-tag">Threat Activity</div>
@@ -378,7 +438,7 @@ function App() {
 
                 <div className="aa-list">
                   {metrics.recent.map((row) => (
-                    <div key={row.title} className="aa-list-row">
+                    <div key={row.id} className="aa-list-row">
                       <span className={`aa-badge aa-badge--${row.tone}`} aria-hidden />
                       <div className="aa-list-body">
                         <div className="aa-list-title">{row.title}</div>
@@ -413,9 +473,11 @@ function App() {
                   </button>
                 </div>
               </div>
+              </div>
             </div>
           </section>
         )}
+        </div>
       </main>
 
       {showHelpline ? (

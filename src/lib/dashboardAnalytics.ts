@@ -14,7 +14,13 @@ export type DashboardMetrics = {
   seriesThreats: number[]
   seriesBlocks: number[]
   labels: string[]
-  recent: Array<{ title: string; time: string; tone: 'good' | 'warn' | 'bad' | 'neutral'; detail: string }>
+  recent: Array<{
+    id: string
+    title: string
+    time: string
+    tone: 'good' | 'warn' | 'bad' | 'neutral'
+    detail: string
+  }>
   deviceVulnerabilityScore: number
   trustScore: number
 }
@@ -125,6 +131,7 @@ export function computeDashboardMetrics(now = Date.now()): DashboardMetrics {
   const recent = recentActivity
     .slice(0, 6)
     .map((a) => ({
+      id: a.id,
       title: a.title,
       time: fmtTime(a.at),
       tone: a.type === 'analyze' ? threatToneFromRisk((a.meta as any)?.risk) : a.tone || 'neutral',
