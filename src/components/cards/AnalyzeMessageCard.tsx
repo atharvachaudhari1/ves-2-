@@ -233,10 +233,19 @@ export function AnalyzeMessageCard({ onAlert }: { onAlert?: (a: AlertItem) => vo
               <p className="aa-check-scam-line">
                 🔌 Source <strong>{checkScam.source}</strong>
               </p>
-              <p className="aa-check-scam-line">🧠 {checkScam.reason}</p>
               {checkScam.scam_type ? (
                 <p className="aa-check-scam-line">📎 Type: {checkScam.scam_type}</p>
               ) : null}
+              <div className="aa-check-scam-explain">
+                <h4 className="aa-check-scam-why">
+                  {checkScam.label === 'Safe' ? 'What we checked' : 'Why this is a scam'}
+                </h4>
+                <ul className="aa-check-scam-reasons">
+                  {(checkScam.reasons?.length ? checkScam.reasons : [checkScam.reason]).map((r, i) => (
+                    <li key={`${i}-${String(r).slice(0, 32)}`}>{r}</li>
+                  ))}
+                </ul>
+              </div>
               <div className="aa-check-scam-meta">
                 <span className="aa-chip aa-chip--good">{checkScam.source}</span>
               </div>

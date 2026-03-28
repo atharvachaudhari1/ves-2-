@@ -29,6 +29,37 @@ export function ruleEngine(text) {
   return clamp(score, 0, 100)
 }
 
+/**
+ * Phrase-level explanations for UI (independent of ML score).
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function analyzeScamDetails(text) {
+  const lower = String(text || '').toLowerCase()
+  const reasons = []
+
+  if (lower.includes('otp') || lower.includes('password')) {
+    reasons.push('Requests sensitive information (OTP/password)')
+  }
+  if (lower.includes('urgent') || lower.includes('immediately')) {
+    reasons.push('Creates urgency to pressure user')
+  }
+  if (lower.includes('blocked') || lower.includes('suspended')) {
+    reasons.push('Threatens account suspension')
+  }
+  if (lower.includes('bank') || lower.includes('rbi')) {
+    reasons.push('Impersonates financial authority')
+  }
+  if (lower.includes('pay') || lower.includes('transfer')) {
+    reasons.push('Asks for money/payment')
+  }
+  if (lower.includes('arrest') || lower.includes('police')) {
+    reasons.push('Uses fear tactics (legal/police threat)')
+  }
+
+  return reasons
+}
+
 function firstHfRow(data) {
   if (!data) return null
   let row = data
@@ -67,7 +98,7 @@ export async function detectHF(message, opts = {}) {
   return data
 }
 
-function mapHfToResult(data) {
+function mapHfToResult(data, message) {
   const row = firstHfRow(data)
   const rawLabel = String(row?.label ?? '')
   const prob = clamp(Number(row?.score) || 0, 0, 1)
@@ -81,11 +112,20 @@ function mapHfToResult(data) {
   else if (isHam) label = 'Safe'
   else if (/spam|scam/i.test(rawLabel)) label = 'Scam'
 
+  const phraseReasons = analyzeScamDetails(message)
+  const reason =
+    phraseReasons.length > 0 ? phraseReasons.join('; ') : 'Detected using Hugging Face model'
+  const reasons =
+    phraseReasons.length > 0
+      ? phraseReasons
+      : [`Hugging Face: ${label} (${scamScore}% model confidence)`]
+
   return {
     label,
     scam_score: scamScore,
     scam_type: 'ML Model',
-    reason: 'Detected using Hugging Face model',
+    reasons,
+    reason,
     source: 'Hugging Face',
   }
 }
@@ -105,11 +145,16 @@ export function fallbackAI(text) {
   if (lower.includes('pay')) score += 10
 
   score = clamp(score, 0, 100)
+  const reasons = analyzeScamDetails(text)
+  const base = 'Heuristic scoring (online model unavailable)'
+  const allReasons = reasons.length > 0 ? [base, ...reasons] : [base]
+
   return {
     label: score > 70 ? 'Scam' : 'Suspicious',
     scam_score: score,
     scam_type: 'Fallback AI',
-    reason: 'Detected using heuristic analysis',
+    reasons: allReasons,
+    reason: allReasons.join('; '),
     source: 'Fallback AI',
   }
 }
@@ -123,18 +168,22 @@ export async function detectMessage(message) {
 
   const ruleScore = ruleEngine(text)
   if (ruleScore > 70) {
+    const reasons = analyzeScamDetails(text)
+    const head = ['High-risk keywords detected by rule engine']
+    const allReasons = reasons.length > 0 ? [...head, ...reasons] : head
     return {
       label: 'Scam',
       scam_score: ruleScore,
       scam_type: 'Rule-Based',
-      reason: 'High-risk keywords detected',
+      reasons: allReasons,
+      reason: allReasons.join('; '),
       source: 'Rule Engine',
     }
   }
 
   try {
     const hf = await detectHF(text)
-    return mapHfToResult(hf)
+    return mapHfToResult(hf, text)
   } catch (err) {
     console.warn('[scamDetector] HF unavailable, using fallback:', err instanceof Error ? err.message : err)
     return fallbackAI(text)

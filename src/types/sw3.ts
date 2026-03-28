@@ -37,7 +37,10 @@ export type Health = {
 export type CheckScamResult = {
   label: string
   scam_score: number
+  /** Flat summary (often joined explanations). */
   reason: string
+  /** Bullet list for “why” UI (server always sends for current API). */
+  reasons?: string[]
   scam_type: string
   source: 'Rule Engine' | 'Hugging Face' | 'Fallback AI'
   confidence?: number

@@ -10,16 +10,18 @@ export function mapCheckScamToAnalyzeResult(c: CheckScamResult): AnalyzeResult {
   else if (score >= 36 || isScam || isSuspicious) risk = 'warning'
   const conf = typeof c.confidence === 'number' ? c.confidence : score
   const src = c.source
+  const detail =
+    Array.isArray(c.reasons) && c.reasons.length > 0 ? c.reasons.join(' · ') : c.reason
   return {
     risk,
     riskScore: score,
-    summary: c.reason,
+    summary: detail,
     flags: [c.scam_type, src, `${Math.round(conf)}% confidence`].filter(Boolean),
     signals: [
       {
         icon: isScam ? '🚨' : isSuspicious ? '⚠️' : '✅',
         label: c.scam_type || c.label,
-        detail: c.reason,
+        detail,
       },
     ],
     showAlert: isScam && score >= 70,
@@ -38,7 +40,15 @@ export async function postCheckScamMessage(message: string): Promise<CheckScamRe
   if (typeof data.label !== 'string' || typeof data.scam_score !== 'number') {
     throw new Error(data.error || 'Invalid check-scam response')
   }
-  return data as CheckScamResult
+  const withReasons: CheckScamResult = {
+    ...(data as CheckScamResult),
+    reasons: Array.isArray((data as CheckScamResult).reasons)
+      ? (data as CheckScamResult).reasons!
+      : typeof data.reason === 'string' && data.reason
+        ? [data.reason]
+        : [],
+  }
+  return withReasons
 }
 
 export async function postAnalyzeText(text: string): Promise<AnalyzeResult> {

@@ -1785,6 +1785,42 @@
   margin-top: 8px;
 }
 
+.aa-check-scam-explain {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: var(--nb-border-w) solid var(--nb-border);
+  border-radius: var(--nb-radius-sm);
+  background: var(--nb-bg);
+  box-shadow: 2px 2px 0 0 var(--nb-border);
+}
+
+.aa-check-scam-why {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--nb-text);
+}
+
+.aa-check-scam-reasons {
+  margin: 0;
+  padding-left: 1.15rem;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--nb-muted);
+}
+
+.aa-check-scam-reasons li {
+  margin-bottom: 6px;
+}
+
+.aa-check-scam-reasons li:last-child {
+  margin-bottom: 0;
+}
+
 .aa-result-row {
   margin-top: 10px;
 }
