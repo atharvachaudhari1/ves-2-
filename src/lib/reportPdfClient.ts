@@ -48,7 +48,7 @@ export function buildReportPdfBlob(
 
   doc.setFontSize(11)
   doc.setFont('helvetica', 'normal')
-  doc.text(`ShieldWatch — self-prepared summary`, margin, y)
+  doc.text(`VerifEye — self-prepared summary`, margin, y)
   y += 16
 
   doc.setFontSize(9)
@@ -144,7 +144,7 @@ export function buildReportPdfBlob(
   doc.setFontSize(10)
   y = writeWrapped(
     doc,
-    'This file was generated on your device. ShieldWatch does not submit it to police or agencies. Verify all numbers on official government sites. In emergencies in India, use 112 or 100.',
+    'This file was generated on your device. VerifEye does not submit it to police or agencies. Verify all numbers on official government sites. In emergencies in India, use 112 or 100.',
     margin,
     y,
     maxW,

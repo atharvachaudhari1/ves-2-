@@ -204,10 +204,10 @@ function App() {
       <aside className="aa-sidebar" aria-label="Sidebar navigation">
         <div className="aa-brand">
           <div className="aa-brand-badge" aria-hidden>
-            S
+            V
           </div>
           <div className="aa-brand-title">
-            Sentinel
+            VerifEye
             <div className="aa-brand-sub">v1.0</div>
           </div>
         </div>

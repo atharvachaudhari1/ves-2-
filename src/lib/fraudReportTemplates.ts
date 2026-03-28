@@ -229,7 +229,7 @@ export function buildReportLatex(
   blocks.push('\\begin{document}')
   blocks.push('\\begin{center}')
   blocks.push('{\\Large\\bfseries Incident Report}\\\\[0.4em]')
-  blocks.push('{\\large ShieldWatch --- Self-prepared summary}\\\\[0.35em]')
+  blocks.push('{\\large VerifEye --- Self-prepared summary}\\\\[0.35em]')
   blocks.push(`\\footnotesize Generated: ${generatedAt}`)
   blocks.push('\\end{center}')
   blocks.push('\\section*{Category}')
@@ -270,7 +270,7 @@ export function buildReportLatex(
 
   blocks.push('\\section*{Disclaimer}')
   blocks.push(
-    'This document was generated on your device for your records. ShieldWatch does not submit it to police or agencies. ',
+    'This document was generated on your device for your records. VerifEye does not submit it to police or agencies. ',
   )
   blocks.push(
     'Verify all numbers on official government websites before calling. In emergencies in India, use \\textbf{112} or \\textbf{100}.',
@@ -288,7 +288,7 @@ export function buildReportDocument(
   const lines: string[] = []
   const now = new Date()
   lines.push('══════════════════════════════════════════════════════════════')
-  lines.push('  INCIDENT REPORT (self-prepared summary — ShieldWatch)')
+  lines.push('  INCIDENT REPORT (self-prepared summary — VerifEye)')
   lines.push('══════════════════════════════════════════════════════════════')
   lines.push('')
   lines.push(`Generated: ${now.toLocaleString()}`)
@@ -319,7 +319,7 @@ export function buildReportDocument(
   lines.push('')
   lines.push('--- Disclaimer ---')
   lines.push(
-    'This file was generated on your device for your records. ShieldWatch does not submit it to police or agencies.',
+    'This file was generated on your device for your records. VerifEye does not submit it to police or agencies.',
   )
   lines.push('Verify all numbers on official government sites before calling. In emergencies, use 112/100.')
   lines.push('')

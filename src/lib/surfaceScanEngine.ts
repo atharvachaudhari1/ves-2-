@@ -56,7 +56,7 @@ export function runBrowserSurfaceScan(): SurfaceScanResult {
   }
   stages.push({
     id: 'local-storage',
-    label: 'Local persistence (ShieldWatch keys)',
+    label: 'Local persistence (VerifEye keys)',
     status: sw3Keys > 120 ? 'warn' : 'info',
     detail: `About ${sw3Keys} keys prefixed sw3_ (~${storageKb.toFixed(1)} KiB estimated). Large volumes can indicate heavy demo history — clear in browser settings if needed.`,
   })

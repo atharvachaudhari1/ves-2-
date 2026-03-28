@@ -52,10 +52,10 @@ export function LoginPage({ onSuccess, onBack }: LoginPageProps) {
       <div className="auth-panel">
         <div className="auth-brand">
           <div className="auth-brand-badge" aria-hidden>
-            S
+            V
           </div>
           <div>
-            <div className="auth-brand-text">ShieldWatch</div>
+            <div className="auth-brand-text">VerifEye</div>
             <div className="auth-brand-sub">Sign in to continue</div>
           </div>
         </div>

@@ -12,10 +12,10 @@ export function LandingPage({ onEnterApp, onEnterReport }: LandingPageProps) {
         <header className="lp-nav">
           <div className="lp-brand">
             <div className="lp-brand-badge" aria-hidden>
-              S
+              V
             </div>
             <div>
-              <div className="lp-brand-text">ShieldWatch</div>
+              <div className="lp-brand-text">VerifEye</div>
               <div className="lp-brand-sub">Personal scam protection</div>
             </div>
           </div>
@@ -47,7 +47,7 @@ export function LandingPage({ onEnterApp, onEnterReport }: LandingPageProps) {
               Catch digital arrest scams before you pay.
             </h1>
             <p className="lp-lead">
-              ShieldWatch analyzes suspicious messages and images as you use the app—highlighting coercion, impersonation,
+              VerifEye analyzes suspicious messages and images as you use the app—highlighting coercion, impersonation,
               and payment pressure so you can pause and verify through official channels.
             </p>
             <div className="lp-hero-ctas">
@@ -177,7 +177,7 @@ export function LandingPage({ onEnterApp, onEnterReport }: LandingPageProps) {
 
         <div className="lp-cta-block">
           <h2>Ready to try the dashboard?</h2>
-          <p>Jump in to explore protection toggles, scans, and the full Sentinel workspace.</p>
+          <p>Jump in to explore protection toggles, scans, and the full VerifEye workspace.</p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'center' }}>
             <button className="lp-btn lp-btn--primary" type="button" onClick={onEnterApp}>
               Open dashboard
@@ -298,13 +298,13 @@ export function LandingPage({ onEnterApp, onEnterReport }: LandingPageProps) {
           </div>
 
           <p className="lp-contacts-footnote">
-            ShieldWatch does not operate these lines—we only list public resources. If you are outside India, contact your
+            VerifEye does not operate these lines—we only list public resources. If you are outside India, contact your
             country&apos;s police emergency number and your national cybercrime or consumer-protection agency.
           </p>
         </section>
 
         <footer className="lp-footer">
-          ShieldWatch / Sentinel UI — local prototype. For production use you would host the API separately and configure
+          VerifEye — local prototype UI. For production use you would host the API separately and configure
           keys in <code>server/.env</code>. Always verify urgent requests through independent, trusted channels.
         </footer>
       </div>

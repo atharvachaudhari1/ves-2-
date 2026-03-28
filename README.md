@@ -2,12 +2,12 @@
 
 <img src="assets/avatar.png" width="170" alt="Global Peace Dashboard avatar" style="border-radius: 50%; border: 3px solid #1e293b; box-shadow: 0 0 32px rgba(56, 189, 248, 0.15);" />
 
-# 🚀 CyberShield – AI Scam Protection System
+# VerifEye — AI scam protection
 
 **Proactive, real-time scam detection—before money leaves your account.**
 
 <br />
-<img src="assets/dashboard-badge.png" width="420" alt="CyberShield Dashboard Badge" style="border-radius: 18px; border: 2px solid #1e293b; box-shadow: 0 0 24px rgba(56, 189, 248, 0.12);" />
+<img src="assets/dashboard-badge.png" width="420" alt="VerifEye Dashboard Badge" style="border-radius: 18px; border: 2px solid #1e293b; box-shadow: 0 0 24px rgba(56, 189, 248, 0.12);" />
 
 <br />
 
@@ -19,7 +19,7 @@
 [![Groq](https://img.shields.io/badge/Groq_LLaMA_3-FF6B35?style=for-the-badge)](https://groq.com/)
 
 [![License](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)](LICENSE)
-[![Repo](https://img.shields.io/badge/GitHub-cybershield-181717?style=for-the-badge&logo=github)](https://github.com/atharvachaudhari1/cybershield)
+[![Repo](https://img.shields.io/badge/GitHub-VerifEye-181717?style=for-the-badge&logo=github)](https://github.com/atharvachaudhari1/cybershield)
 
 <br />
 
@@ -37,7 +37,7 @@ Most people only learn after the damage. There is little **proactive, real-time*
 
 ## 💡 Solution
 
-**CyberShield** is a full-stack, AI-assisted guardrail. It analyzes messages **as you type or paste them**, scores risk with **keyword logic + LLM reasoning (Groq / LLaMA 3)**, and surfaces **clear alerts**—so users pause **before** they share OTPs or send money.
+**VerifEye** is a full-stack, AI-assisted guardrail. It analyzes messages **as you type or paste them**, scores risk with **keyword logic + LLM reasoning (Groq / LLaMA 3)**, and surfaces **clear alerts**—so users pause **before** they share OTPs or send money.
 
 Think of it as **real-time protection** with a **hackathon-ready** demo: a polished dashboard, a **WhatsApp-style simulator** for judges, and simulated voice / privacy modules that show where the product goes next.
 
@@ -165,7 +165,7 @@ Set **`VITE_API_BASE`** (e.g. `https://your-api.onrender.com/api`) if the fronte
 
 ## 👥 Team
 
-CyberShield is built as a **hackathon MVP**. Present **names, roles, and institution** on your slide deck or video walkthrough; keep this README focused on the product and how to run it.
+VerifEye is built as a **hackathon MVP**. Present **names, roles, and institution** on your slide deck or video walkthrough; keep this README focused on the product and how to run it.
 
 **Repository:** [github.com/atharvachaudhari1/cybershield](https://github.com/atharvachaudhari1/cybershield)
 

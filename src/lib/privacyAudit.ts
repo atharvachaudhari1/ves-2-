@@ -112,7 +112,7 @@ export async function runPrivacyAudit(): Promise<PrivacyReport> {
       title: `Browser localStorage (${lsCount} keys)`,
       detail:
         sw3Keys.length > 0
-          ? `This app uses ${sw3Keys.length} Sentinel key(s): ${sw3Keys.join(', ')}.`
+          ? `This app uses ${sw3Keys.length} VerifEye key(s): ${sw3Keys.join(', ')}.`
           : `Found ${lsCount} key(s). Review what extensions or other origins store.`,
       severity: lsCount > 40 ? 'warn' : 'good',
       recommendation: lsCount > 40 ? 'Clear unused site data periodically.' : undefined,

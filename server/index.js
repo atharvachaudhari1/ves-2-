@@ -124,7 +124,7 @@ async function compileLatexToPdfBuffer(latex) {
   }
 }
 
-const SYSTEM_PROMPT = `You are SW3 Shield, an AI safety system protecting Indian users from "digital arrest" and impersonation scams.
+const SYSTEM_PROMPT = `You are VerifEye, an AI safety system protecting Indian users from "digital arrest" and impersonation scams.
 
 Digital arrest scams: fraudsters impersonate CBI, ED, NIA, TRAI, Customs, Police — via WhatsApp/SMS/voice — threatening arrest/legal action unless the victim pays immediately.
 
@@ -387,7 +387,7 @@ async function analyzeImageWithGeminiUsingKey({ base64, mimeType, filename, apiK
     ':generateContent?key=' +
     encodeURIComponent(apiKey)
 
-  const IMAGE_SYSTEM_PROMPT = `You are SW3 Shield, an AI safety system protecting Indian users from digital fraud.
+  const IMAGE_SYSTEM_PROMPT = `You are VerifEye, an AI safety system protecting Indian users from digital fraud.
 
 You will be given an image (or PDF page screenshot) that may contain:
 - scam chats (WhatsApp/SMS/Instagram)
@@ -765,7 +765,7 @@ app.post('/api/analyze-image', upload.single('file'), async (req, res) => {
     if (MESSAGES_API_ONLY) {
       return res.status(503).json({
         error: 'messages_api_only',
-        message: 'Image analysis is off while SW3_MESSAGES_API_ONLY=1 (text analyze-message only).',
+        message: 'Image analysis is off in messages-only server mode (text analyze only).',
       })
     }
     const file = req.file
@@ -821,7 +821,7 @@ app.post('/api/report/compile-pdf', async (req, res) => {
     if (MESSAGES_API_ONLY) {
       return res.status(503).json({
         error: 'messages_api_only',
-        message: 'Server PDF compile is off while SW3_MESSAGES_API_ONLY=1 (text analyze-message only).',
+        message: 'Server PDF compile is off in messages-only server mode (text analyze only).',
       })
     }
     const latex = String(req.body?.latex ?? '')
@@ -837,10 +837,10 @@ app.post('/api/report/compile-pdf', async (req, res) => {
     }
     const pdf = await compileLatexToPdfBuffer(latex)
     res.setHeader('Content-Type', 'application/pdf')
-    res.setHeader('Content-Disposition', 'attachment; filename="shieldwatch-report.pdf"')
+    res.setHeader('Content-Disposition', 'attachment; filename="verifeye-report.pdf"')
     return res.send(pdf)
   } catch (e) {
-    console.warn('[SW3] LaTeX compile failed:', e?.message || e)
+    console.warn('[VerifEye] LaTeX compile failed:', e?.message || e)
     return res.status(422).json({
       error: 'latex_compile_failed',
       message: e instanceof Error ? e.message : 'pdflatex failed',
@@ -864,9 +864,9 @@ app.get('/api/health', async (_req, res) => {
 })
 
 app.listen(PORT, () => {
-  console.log(`[SW3] API server listening on http://localhost:${PORT}`)
+  console.log(`[VerifEye] API server listening on http://localhost:${PORT}`)
   console.log(
-    `[SW3] Gemini: ${GEMINI_KEYS.length} key(s), model=${GEMINI_MODEL}, messagesApiOnly=${MESSAGES_API_ONLY}`,
+    `[VerifEye] Gemini: ${GEMINI_KEYS.length} key(s), model=${GEMINI_MODEL}, messagesApiOnly=${MESSAGES_API_ONLY}`,
   )
 })
 
