@@ -28,18 +28,3 @@ server/.env
 *.njsproj
 *.sln
 *.sw?
-
-# Python ML (scam-nlp-ml)
-scam-nlp-ml/venv/
-scam-nlp-ml/.venv/
-scam-nlp-ml/**/__pycache__/
-scam-nlp-ml/**/*.pyc
-scam-nlp-ml/models/**/*.onnx
-scam-nlp-ml/models/**/*.safetensors
-scam-nlp-ml/models/**/pytorch_model.bin
-scam-nlp-ml/models/**/*.pt
-scam-nlp-ml/models/**/*.pth
-scam-nlp-ml/models/**/training_args.bin
-scam-nlp-ml/data/processed/tokenized/train/
-scam-nlp-ml/data/processed/tokenized/validation/
-scam-nlp-ml/data/processed/tokenized/test/

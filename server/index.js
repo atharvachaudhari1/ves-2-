@@ -1,15 +1,21 @@
 import express from 'express'
 import dotenv from 'dotenv'
 import multer from 'multer'
+import { execFile } from 'node:child_process'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { promisify } from 'node:util'
 import { fileURLToPath } from 'node:url'
+
+const execFileAsync = promisify(execFile)
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 dotenv.config({ path: join(__dirname, '.env') })
 dotenv.config()
 
 const app = express()
-app.use(express.json({ limit: '1mb' }))
+app.use(express.json({ limit: '3mb' }))
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -24,6 +30,51 @@ const HF_API_TOKEN = String(process.env.HF_API_TOKEN || '').trim()
 const HF_TIMEOUT_MS = Math.max(1000, Number(process.env.HF_TIMEOUT_MS || 5000))
 const SCAM_ML_API_URL = String(process.env.SCAM_ML_API_URL || '').trim()
 const SCAM_ML_TIMEOUT_MS = Math.max(1000, Number(process.env.SCAM_ML_TIMEOUT_MS || 3500))
+
+let pdflatexCache = null
+
+async function isPdflatexAvailable() {
+  if (pdflatexCache !== null) return pdflatexCache
+  try {
+    await execFileAsync('pdflatex', ['--version'], {
+      timeout: 10000,
+      windowsHide: true,
+      maxBuffer: 1024 * 1024,
+    })
+    pdflatexCache = true
+  } catch {
+    pdflatexCache = false
+  }
+  return pdflatexCache
+}
+
+async function compileLatexToPdfBuffer(latex) {
+  const dir = await mkdtemp(join(tmpdir(), 'sw3-tex-'))
+  const base = 'shieldwatch-report'
+  const texPath = join(dir, `${base}.tex`)
+  await writeFile(texPath, latex, 'utf8')
+  const args = ['-interaction=nonstopmode', `-output-directory=${dir}`, texPath]
+  try {
+    for (let i = 0; i < 2; i++) {
+      await execFileAsync('pdflatex', args, {
+        timeout: 120000,
+        windowsHide: true,
+        maxBuffer: 20 * 1024 * 1024,
+      })
+    }
+    const pdfPath = join(dir, `${base}.pdf`)
+    const pdf = await readFile(pdfPath)
+    await rm(dir, { recursive: true, force: true })
+    return pdf
+  } catch (e) {
+    try {
+      await rm(dir, { recursive: true, force: true })
+    } catch {
+      /* ignore */
+    }
+    throw e
+  }
+}
 
 const SYSTEM_PROMPT = `You are SW3 Shield, an AI safety system protecting Indian users from "digital arrest" and impersonation scams.
 
@@ -563,7 +614,7 @@ app.post('/api/analyze', async (req, res) => {
 
     const regexResult = runRegexScorer(text)
     let mlResult = null
-    // Preferred order: Hugging Face hosted endpoint -> local scam-nlp-ml API.
+    // Preferred order: Hugging Face hosted endpoint -> optional SCAM_ML_API_URL service.
     if (HF_ENDPOINT_URL && HF_API_TOKEN) {
       try {
         mlResult = await analyzeWithHuggingFace(text)
@@ -645,7 +696,33 @@ app.post('/api/analyze-image', upload.single('file'), async (req, res) => {
   }
 })
 
-app.get('/api/health', (_req, res) => {
+app.post('/api/report/compile-pdf', async (req, res) => {
+  try {
+    const latex = String(req.body?.latex ?? '')
+    if (!latex.trim()) {
+      return res.status(400).json({ error: 'Missing latex' })
+    }
+    if (!(await isPdflatexAvailable())) {
+      return res.status(422).json({
+        error: 'pdflatex_not_available',
+        message:
+          'pdflatex not found. Install MiKTeX or TeX Live and add pdflatex to PATH, or use the browser PDF export.',
+      })
+    }
+    const pdf = await compileLatexToPdfBuffer(latex)
+    res.setHeader('Content-Type', 'application/pdf')
+    res.setHeader('Content-Disposition', 'attachment; filename="shieldwatch-report.pdf"')
+    return res.send(pdf)
+  } catch (e) {
+    console.warn('[SW3] LaTeX compile failed:', e?.message || e)
+    return res.status(422).json({
+      error: 'latex_compile_failed',
+      message: e instanceof Error ? e.message : 'pdflatex failed',
+    })
+  }
+})
+
+app.get('/api/health', async (_req, res) => {
   res.json({
     ok: true,
     geminiEnabled: Boolean(GEMINI_API_KEY),
@@ -654,6 +731,7 @@ app.get('/api/health', (_req, res) => {
     hfEndpointUrl: HF_ENDPOINT_URL || null,
     scamMlConfigured: Boolean(SCAM_ML_API_URL),
     scamMlApiUrl: SCAM_ML_API_URL || null,
+    pdflatex: await isPdflatexAvailable(),
   })
 })
 

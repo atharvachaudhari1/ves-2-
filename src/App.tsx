@@ -6,7 +6,7 @@ import { DonutChart } from './components/charts/DonutChart'
 import { LineChart } from './components/charts/LineChart'
 import { AnalyzeImageCard } from './components/cards/AnalyzeImageCard'
 import { AnalyzeMessageCard } from './components/cards/AnalyzeMessageCard'
-import { IconBell, IconBox, IconChart, IconGear, IconGlobe, IconHome, IconPrivacy, IconScan, IconShield, IconUsers } from './components/icons/SidebarIcons'
+import { IconBell, IconBox, IconChart, IconGear, IconGlobe, IconHome, IconPrivacy, IconReport, IconScan, IconShield, IconUsers } from './components/icons/SidebarIcons'
 import { SidebarItem } from './components/navigation/SidebarItem'
 import { MiniStat } from './components/stats/MiniStat'
 import { AlertOverlay } from './components/overlay/AlertOverlay'
@@ -18,12 +18,28 @@ import { SafeBrowsingPage } from './pages/SafeBrowsingPage'
 import { ScanPage } from './pages/ScanPage'
 import { UpdatesPage } from './pages/UpdatesPage'
 import { PrivacyAuditPage } from './pages/PrivacyAuditPage'
+import { LandingPage } from './pages/LandingPage'
+import { ReportPage } from './pages/ReportPage'
 import type { AlertItem } from './types/sw3'
 import { computeDashboardMetrics } from './lib/dashboardAnalytics'
 import { addActivity, readActivity } from './lib/activity'
 
+const SW3_IN_APP = 'sw3_in_app'
+
+function readInApp(): boolean {
+  try {
+    if (typeof window === 'undefined') return false
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('app') === '1') return true
+    return sessionStorage.getItem(SW3_IN_APP) === '1'
+  } catch {
+    return false
+  }
+}
+
 type Section =
   | 'overview'
+  | 'report'
   | 'protection'
   | 'scan'
   | 'quarantine'
@@ -36,6 +52,43 @@ type Section =
   | 'settings'
 
 function App() {
+  const [inApp, setInApp] = useState<boolean>(() => readInApp())
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('app') === '1') {
+      sessionStorage.setItem(SW3_IN_APP, '1')
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!inApp) return
+    try {
+      const s = sessionStorage.getItem('sw3_initial_section')
+      if (s === 'report') {
+        setSection('report')
+        sessionStorage.removeItem('sw3_initial_section')
+      }
+    } catch {
+      /* ignore */
+    }
+  }, [inApp])
+
+  function enterApp() {
+    sessionStorage.setItem(SW3_IN_APP, '1')
+    setInApp(true)
+  }
+
+  function enterAppWithReport() {
+    sessionStorage.setItem('sw3_initial_section', 'report')
+    enterApp()
+  }
+
+  function exitToLanding() {
+    sessionStorage.removeItem(SW3_IN_APP)
+    setInApp(false)
+  }
+
   const [section, setSection] = useState<Section>('overview')
   const [showHelpline, setShowHelpline] = useState<boolean>(() => {
     const v = localStorage.getItem('sw3_show_helpline')
@@ -68,6 +121,10 @@ function App() {
 
   const metrics = useMemo(() => computeDashboardMetrics(), [activityTick])
 
+  if (!inApp) {
+    return <LandingPage onEnterApp={enterApp} onEnterReport={enterAppWithReport} />
+  }
+
   return (
     <div className="aa-root">
       <AlertOverlay
@@ -89,6 +146,7 @@ function App() {
 
         <nav className="aa-menu">
           <SidebarItem active={section === 'overview'} label="Overview" icon={<IconHome />} onClick={() => setSection('overview')} />
+          <SidebarItem active={section === 'report'} label="Report" icon={<IconReport />} onClick={() => setSection('report')} />
           <SidebarItem active={section === 'protection'} label="Protection" icon={<IconShield />} onClick={() => setSection('protection')} />
           <SidebarItem active={section === 'scan'} label="Scan" icon={<IconScan />} onClick={() => setSection('scan')} />
           <SidebarItem active={section === 'quarantine'} label="Quarantine" icon={<IconBox />} onClick={() => setSection('quarantine')} />
@@ -110,6 +168,9 @@ function App() {
           <button className="aa-cta-btn" type="button">
             Connect channels
           </button>
+          <button className="aa-ghost-btn" type="button" onClick={exitToLanding} style={{ marginTop: 10, width: '100%' }}>
+            Landing page
+          </button>
         </div>
       </aside>
 
@@ -121,10 +182,12 @@ function App() {
                 ? 'Threat Analytics Overview'
                 : section === 'settings'
                   ? 'Settings'
-                  : section === 'protection'
+                  : section === 'report'
+                    ? 'Incident reporting'
+                    : section === 'protection'
                     ? 'Protection'
                     : section === 'scan'
-                      ? 'Scan'
+                      ? 'Surface & file analysis'
                       : section === 'quarantine'
                         ? 'Quarantine'
                         : section === 'safeBrowsing'
@@ -140,10 +203,12 @@ function App() {
                 ? 'Real-time scam detection dashboard'
                 : section === 'settings'
                   ? 'Preferences & system status'
-                  : section === 'protection'
+                  : section === 'report'
+                    ? 'Structured fraud reports & helplines'
+                    : section === 'protection'
                     ? 'Real-time shields & controls'
                     : section === 'scan'
-                      ? 'On-demand scans'
+                      ? 'Multi-stage scans with detailed findings'
                       : section === 'quarantine'
                         ? 'Isolated suspicious items'
                         : section === 'safeBrowsing'
@@ -181,6 +246,8 @@ function App() {
 
         {section === 'settings' ? (
           <SettingsPage showHelpline={showHelpline} onToggleHelpline={setShowHelpline} />
+        ) : section === 'report' ? (
+          <ReportPage />
         ) : section === 'protection' ? (
           <ProtectionPage />
         ) : section === 'scan' ? (
