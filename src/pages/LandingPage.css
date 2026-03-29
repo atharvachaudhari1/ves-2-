@@ -1,13 +1,14 @@
-/* Landing — same neobrutalist tokens as App.css */
+/* Landing — cyber / scam-defense tokens (matches App.css) */
 
 .lp {
   min-height: 100svh;
-  background-color: var(--nb-bg-page, #f9edc7);
+  background-color: var(--nb-bg-page, #060910);
   background-image:
-    linear-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
-  background-size: 28px 28px;
-  color: var(--nb-text, #000);
+    linear-gradient(rgba(0, 229, 200, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 229, 200, 0.06) 1px, transparent 1px),
+    radial-gradient(ellipse 100% 60% at 50% -15%, rgba(0, 229, 200, 0.07), transparent 50%);
+  background-size: 24px 24px, 24px 24px, 100% 100%;
+  color: var(--nb-text, #e8f2ff);
   font-family: var(--font-body, 'DM Sans', system-ui, sans-serif);
 }
 
@@ -88,13 +89,13 @@
 }
 
 .lp-btn--primary {
-  background: var(--nb-yellow, #ffcc00);
-  color: var(--nb-text, #000);
+  background: var(--nb-yellow, #00e5c8);
+  color: #041016;
 }
 
 .lp-btn--ghost {
-  background: var(--nb-card, #fff);
-  color: var(--nb-text, #000);
+  background: var(--nb-card, #121b2a);
+  color: var(--nb-text, #e8f2ff);
 }
 
 .lp-hero {
@@ -201,7 +202,7 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
   padding: 6px 10px;
-  background: var(--nb-lavender, #c7d2fe);
+  background: var(--nb-lavender, #2a1f42);
   border: 2px solid var(--nb-border, #000);
   border-radius: 6px;
 }
@@ -210,7 +211,7 @@
   height: 12px;
   border: 2px solid var(--nb-border, #000);
   border-radius: 4px;
-  background: repeating-linear-gradient(90deg, #fff 0 8px, #f3f4f6 8px 16px);
+  background: repeating-linear-gradient(90deg, #0f1824 0 8px, #1a2636 8px 16px);
   overflow: hidden;
 }
 
@@ -238,7 +239,7 @@
 
 .lp-section {
   padding: 40px 0;
-  border-top: 2px solid rgba(0, 0, 0, 0.12);
+  border-top: 2px solid rgba(0, 229, 200, 0.15);
 }
 
 .lp-section-title {
@@ -413,7 +414,7 @@
 }
 
 .lp-contacts-disclaimer a {
-  color: var(--nb-text, #000);
+  color: var(--nb-text, #e8f2ff);
   font-weight: 800;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -471,7 +472,7 @@
   border: var(--nb-border-w, 2px) solid var(--nb-border, #000);
   box-shadow: 3px 3px 0 0 var(--nb-border, #000);
   background: var(--nb-green, #4ade80);
-  color: var(--nb-text, #000);
+  color: var(--nb-text, #e8f2ff);
   text-decoration: none;
   transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
@@ -486,7 +487,7 @@
 }
 
 .lp-contact-tel--secondary {
-  background: var(--nb-lavender, #c7d2fe);
+  background: var(--nb-lavender, #2a1f42);
 }
 
 .lp-contact-tel-row {
@@ -517,7 +518,7 @@
 .lp-contact-links a {
   font-size: 14px;
   font-weight: 800;
-  color: var(--nb-text, #000);
+  color: var(--nb-text, #e8f2ff);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -529,7 +530,7 @@
 .lp-contact-tel-inline {
   font-size: 14px;
   font-weight: 900;
-  color: var(--nb-text, #000);
+  color: var(--nb-text, #e8f2ff);
   text-decoration: none;
   padding: 8px 12px;
   border: 2px solid var(--nb-border, #000);
@@ -551,7 +552,7 @@
 .lp-cta-block {
   margin-top: 40px;
   padding: 28px;
-  background: linear-gradient(135deg, var(--nb-blue, #bae6fd) 0%, var(--nb-yellow, #ffcc00) 100%);
+  background: linear-gradient(135deg, #1a0f2e 0%, var(--nb-yellow, #00e5c8) 55%, #0a1628 100%);
   border: 2px solid var(--nb-border, #000);
   border-radius: var(--nb-radius, 12px);
   box-shadow: 5px 5px 0 0 var(--nb-border, #000);

@@ -1,5 +1,23 @@
 import type { AnalyzeResult, CheckScamResult, Health, ImageReport, Risk } from '../types/sw3'
 
+/** Avoids `resp.json()` on empty bodies (throws "Unexpected end of JSON input"). */
+async function readResponseJson<T>(resp: Response): Promise<T> {
+  const text = await resp.text()
+  const trimmed = text.trim()
+  if (!trimmed) {
+    throw new Error(
+      'API returned an empty response. Run `npm run dev:server` in another terminal, check `VITE_API_PROXY_TARGET` in `.env`, and use `npm run dev` (or `preview` with the backend up).',
+    )
+  }
+  try {
+    return JSON.parse(trimmed) as T
+  } catch {
+    throw new Error(
+      `API response was not JSON (HTTP ${resp.status}). Is the dev server proxying /api to the VerifEye backend?`,
+    )
+  }
+}
+
 export function mapCheckScamToAnalyzeResult(c: CheckScamResult): AnalyzeResult {
   const score = c.scam_score
   const lower = String(c.label).toLowerCase()
@@ -35,7 +53,7 @@ export async function postCheckScamMessage(message: string): Promise<CheckScamRe
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ message }),
   })
-  const data = (await resp.json()) as CheckScamResult & { error?: string }
+  const data = await readResponseJson<CheckScamResult & { error?: string }>(resp)
   if (!resp.ok) throw new Error(data.error || `Request failed (${resp.status})`)
   if (typeof data.label !== 'string' || typeof data.scam_score !== 'number') {
     throw new Error(data.error || 'Invalid check-scam response')
@@ -57,7 +75,7 @@ export async function postAnalyzeText(text: string): Promise<AnalyzeResult> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text }),
   })
-  const data = (await resp.json()) as AnalyzeResult | { error?: string }
+  const data = await readResponseJson<AnalyzeResult | { error?: string }>(resp)
   if (!resp.ok) throw new Error((data as any)?.error || `Request failed (${resp.status})`)
   return data as AnalyzeResult
 }
@@ -66,7 +84,7 @@ export async function postAnalyzeImage(file: File): Promise<ImageReport> {
   const fd = new FormData()
   fd.set('file', file, file.name)
   const resp = await fetch('/api/analyze-image', { method: 'POST', body: fd })
-  const data = (await resp.json()) as ImageReport | { error?: string }
+  const data = await readResponseJson<ImageReport | { error?: string }>(resp)
   if (!resp.ok) throw new Error((data as any)?.error || `Request failed (${resp.status})`)
   return data as ImageReport
 }
@@ -99,7 +117,7 @@ export async function getHealth(opts?: { force?: boolean; apiBase?: string }): P
 
   const p = (async () => {
     const r = await fetch(url)
-    const data = (await r.json()) as Health
+    const data = await readResponseJson<Health>(r)
     if (!r.ok) throw new Error('Health check failed')
     healthCache.set(key, { data, exp: Date.now() + HEALTH_CACHE_MS })
     return data

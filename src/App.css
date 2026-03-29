@@ -1,19 +1,19 @@
-/* Neobrutalist dashboard theme (cream / yellow / black hard shadows) */
+/* Neobrutalist dashboard — cyber / scam-defense (dark SOC, neon cyan, hazard accents) */
 :root {
-  --nb-bg-page: #f9edc7;
-  --nb-bg: #fdf5d1;
-  --nb-card: #ffffff;
-  --nb-text: #000000;
-  --nb-muted: #292524;
-  --nb-border: #000000;
-  --nb-yellow: #ffcc00;
-  --nb-yellow-hot: #ffd700;
-  --nb-green: #4ade80;
-  --nb-green-dark: #16a34a;
-  --nb-blue: #bae6fd;
-  --nb-purple: #8b5cf6;
-  --nb-lavender: #c7d2fe;
-  --nb-orange: #fb923c;
+  --nb-bg-page: #060910;
+  --nb-bg: #0c1219;
+  --nb-card: #121b2a;
+  --nb-text: #e8f2ff;
+  --nb-muted: #8da4b8;
+  --nb-border: #1e2d3f;
+  --nb-yellow: #00e5c8;
+  --nb-yellow-hot: #5cffe8;
+  --nb-green: #3ef7a0;
+  --nb-green-dark: #00c97a;
+  --nb-blue: #132a38;
+  --nb-purple: #c084fc;
+  --nb-lavender: #2a1f42;
+  --nb-orange: #ff8a47;
 
   --nb-radius: 12px;
   --nb-radius-sm: 8px;
@@ -36,13 +36,13 @@
   --green-soft: rgba(74, 222, 128, 0.35);
   --green-soft-2: rgba(74, 222, 128, 0.28);
 
-  --blue: #0ea5e9;
-  --blue-soft: rgba(186, 230, 253, 0.6);
+  --blue: #22d3ee;
+  --blue-soft: rgba(34, 211, 238, 0.18);
 
-  --amber: #fb923c;
-  --amber-soft: rgba(251, 146, 60, 0.25);
-  --bad: #ef4444;
-  --bad-soft: rgba(239, 68, 68, 0.22);
+  --amber: #ffb020;
+  --amber-soft: rgba(255, 176, 32, 0.2);
+  --bad: #ff4d6d;
+  --bad-soft: rgba(255, 77, 109, 0.18);
 
   --shadow-sm: var(--nb-shadow);
   --shadow-md: var(--nb-shadow-lg);
@@ -60,9 +60,10 @@
   min-height: 100svh;
   background-color: var(--nb-bg-page);
   background-image:
-    linear-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
-  background-size: 28px 28px;
+    linear-gradient(rgba(0, 229, 200, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 229, 200, 0.06) 1px, transparent 1px),
+    radial-gradient(ellipse 120% 80% at 50% -20%, rgba(0, 229, 200, 0.08), transparent 55%);
+  background-size: 24px 24px, 24px 24px, 100% 100%;
   color: var(--text);
   display: flex;
   gap: 18px;
@@ -195,15 +196,15 @@
 @keyframes aaPulse {
   0% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.2);
+    box-shadow: 0 0 0 0 rgba(0, 229, 200, 0.45);
   }
   70% {
     transform: scale(1);
-    box-shadow: 0 0 0 8px rgba(0, 0, 0, 0);
+    box-shadow: 0 0 0 10px rgba(0, 229, 200, 0);
   }
   100% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(0, 0, 0, 0);
+    box-shadow: 0 0 0 0 rgba(0, 229, 200, 0);
   }
 }
 
@@ -2095,21 +2096,21 @@
 }
 
 /* -----------------------------------------------------------------------------
-   Reference Theme Override (cream + yellow + black neobrutalist)
+   Reference Theme Override — cyber SOC / scam-alert (same neo structure)
 ----------------------------------------------------------------------------- */
 :root {
-  --theme-bg: #efe0b8;
-  --theme-panel: #f3e7c8;
-  --theme-card: #f7edd2;
-  --theme-ink: #111111;
-  --theme-muted: #4f4a40;
-  --theme-yellow: #ffd31d;
-  --theme-green: #38b96f;
-  --theme-purple: #9a7cff;
-  --theme-cyan: #2fbce7;
-  --theme-border: #111111;
-  --theme-shadow: 3px 3px 0 #111111;
-  --theme-shadow-sm: 2px 2px 0 #111111;
+  --theme-bg: #060910;
+  --theme-panel: #0c1219;
+  --theme-card: #121b2a;
+  --theme-ink: #e8f2ff;
+  --theme-muted: #8da4b8;
+  --theme-yellow: #00e5c8;
+  --theme-green: #3ef7a0;
+  --theme-purple: #c084fc;
+  --theme-cyan: #22d3ee;
+  --theme-border: #1e2d3f;
+  --theme-shadow: 4px 4px 0 #000000;
+  --theme-shadow-sm: 2px 2px 0 #000000;
   --theme-radius: 10px;
   --theme-radius-sm: 8px;
   --theme-bw: 2px;
@@ -2162,7 +2163,7 @@
   box-shadow: var(--theme-shadow-sm);
   border-radius: var(--theme-radius-sm);
   background: var(--theme-yellow);
-  color: var(--theme-ink);
+  color: #041016;
   font-weight: 900;
 }
 
@@ -2197,7 +2198,7 @@
   border-radius: var(--theme-radius-sm);
   border: var(--theme-bw) solid transparent;
   padding: 9px 10px;
-  color: #2f2a22;
+  color: #c5d8e8;
   font-size: 12px;
   font-weight: 900;
 }
@@ -2206,10 +2207,11 @@
   background: var(--theme-yellow);
   border-color: var(--theme-border);
   box-shadow: var(--theme-shadow-sm);
+  color: #041016;
 }
 
 .aa-menu-icon {
-  color: #2f2a22;
+  color: inherit;
 }
 
 .aa-sidebar-cta {
@@ -2235,13 +2237,13 @@
 .aa-ghost-btn--primary,
 .aa-overlay-btn--primary {
   background: var(--theme-yellow) !important;
-  color: var(--theme-ink) !important;
+  color: #041016 !important;
 }
 
 .aa-ghost-btn,
 .aa-pill-btn--ghost,
 .aa-overlay-btn {
-  background: #fff7e3 !important;
+  background: #1a2636 !important;
   color: var(--theme-ink) !important;
 }
 
@@ -2249,13 +2251,13 @@
   border: var(--theme-bw) solid var(--theme-border);
   box-shadow: var(--theme-shadow-sm);
   border-radius: 999px;
-  background: #eef4ff;
+  background: #1a2a3d;
   color: var(--theme-ink);
   font-size: 12px;
 }
 
 .aa-chip--good {
-  background: #d6f5e4;
+  background: rgba(62, 247, 160, 0.18);
 }
 
 .aa-chip-dot {
@@ -2266,7 +2268,7 @@
 .aa-card-tag {
   background: var(--theme-purple);
   border: var(--theme-bw) solid var(--theme-border);
-  color: #fff;
+  color: #0a0612;
   box-shadow: var(--theme-shadow-sm);
   border-radius: 999px;
   font-size: 10px;
@@ -2275,7 +2277,7 @@
 
 .aa-card-tag--good {
   background: var(--theme-green);
-  color: #fff;
+  color: #041016;
 }
 
 .aa-hero-stats {
@@ -2307,7 +2309,7 @@
 .aa-bar,
 .aa-progress-bar {
   border: var(--theme-bw) solid var(--theme-border);
-  background: #efe5c5;
+  background: #0a111a;
 }
 
 .aa-bar-fill {
@@ -2315,7 +2317,7 @@
 }
 
 .aa-bar-fill--blue {
-  background: #b39bff;
+  background: var(--theme-purple);
 }
 
 .aa-risk-pill {
@@ -2325,33 +2327,33 @@
 }
 
 .aa-risk-pill--good {
-  background: #d5f5e3;
-  color: #0f5132;
+  background: rgba(62, 247, 160, 0.22);
+  color: #7fffd0;
 }
 
 .aa-risk-pill--warn {
-  background: #ffefad;
-  color: #6d4c00;
+  background: rgba(255, 176, 32, 0.22);
+  color: #ffd080;
 }
 
 .aa-risk-pill--bad {
-  background: #ffd4d1;
-  color: #7e1d17;
+  background: rgba(255, 77, 109, 0.22);
+  color: #ff9eb0;
 }
 
 .aa-overlay {
-  background: #fff2d6;
+  background: #152030;
 }
 
 .aa-overlay-icon,
 .aa-overlay-count {
   border: var(--theme-bw) solid var(--theme-border);
-  background: #fff7e8;
+  background: #1a2636;
 }
 
 .aa-switch-ui {
   border: var(--theme-bw) solid var(--theme-border);
-  background: #fff7e8;
+  background: #1a2636;
 }
 
 .aa-switch-ui::after {
@@ -2362,18 +2364,17 @@
   background: var(--theme-yellow);
 }
 
-
 .aa-helpline-fab,
 .aa-scan-fab {
   border: var(--theme-bw) solid var(--theme-border);
   box-shadow: var(--theme-shadow);
   background: var(--theme-yellow);
-  color: var(--theme-ink);
+  color: #041016;
 }
 
 .aa-helpline-chip {
   border: var(--theme-bw) solid var(--theme-border);
-  background: #ece4ff;
+  background: #2a1f42;
   color: var(--theme-ink);
   box-shadow: var(--theme-shadow-sm);
 }
@@ -2381,4 +2382,28 @@
 .aa-pulse {
   background: var(--theme-green);
   box-shadow: none;
+}
+
+/* Readable body copy on dark panels (overrides earlier light-theme hexes) */
+.aa-overlay-body,
+.aa-legend-label,
+.aa-result-summary,
+.aa-check-scam-lines {
+  color: var(--theme-ink) !important;
+}
+
+.aa-scam-modal {
+  background: var(--theme-card) !important;
+  color: var(--theme-ink);
+  border: var(--theme-bw) solid var(--theme-border) !important;
+}
+
+.aa-threat-dismiss {
+  background: #1a2636 !important;
+  color: var(--theme-ink) !important;
+  border: var(--theme-bw) solid var(--theme-border) !important;
+}
+
+.aa-topbar-toolbar {
+  border-top-color: rgba(0, 229, 200, 0.12) !important;
 }
