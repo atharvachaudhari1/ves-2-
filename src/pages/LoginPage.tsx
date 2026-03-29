@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { BrandLogo } from '../components/BrandLogo'
 import type { SessionUser } from '../lib/authSession'
 import { persistSessionUser } from '../lib/authSession'
 import './LoginPage.css'
@@ -51,8 +52,8 @@ export function LoginPage({ onSuccess, onBack }: LoginPageProps) {
     <div className="auth">
       <div className="auth-panel">
         <div className="auth-brand">
-          <div className="auth-brand-badge" aria-hidden>
-            V
+          <div className="auth-brand-badge auth-brand-badge--image" aria-hidden>
+            <BrandLogo className="auth-brand-badge-img" width={36} height={36} />
           </div>
           <div>
             <div className="auth-brand-text">VerifEye</div>

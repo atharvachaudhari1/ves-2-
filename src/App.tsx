@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import './App.css'
 
+import { BrandLogo } from './components/BrandLogo'
 import { AreaSpark } from './components/charts/AreaSpark'
 import { DonutChart } from './components/charts/DonutChart'
 import { LineChart } from './components/charts/LineChart'
@@ -134,6 +135,35 @@ function App() {
   const [alerts, setAlerts] = useState<AlertItem[]>([])
   const [activityTick, setActivityTick] = useState(0)
   const [showScannerModal, setShowScannerModal] = useState(false)
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+
+  function selectSection(next: Section) {
+    setSection(next)
+    setMobileNavOpen(false)
+  }
+
+  useEffect(() => {
+    if (!mobileNavOpen) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileNavOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      document.body.style.overflow = prevOverflow
+    }
+  }, [mobileNavOpen])
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const onChange = () => {
+      if (mq.matches) setMobileNavOpen(false)
+    }
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
 
   useEffect(() => {
     localStorage.setItem('sw3_show_helpline', showHelpline ? '1' : '0')
@@ -201,10 +231,22 @@ function App() {
         onDismiss={(id) => setAlerts((prev) => prev.filter((x) => x.id !== id))}
         onClearAll={() => setAlerts([])}
       />
-      <aside className="aa-sidebar" aria-label="Sidebar navigation">
+      {mobileNavOpen ? (
+        <button
+          type="button"
+          className="aa-nav-backdrop"
+          aria-label="Close menu"
+          onClick={() => setMobileNavOpen(false)}
+        />
+      ) : null}
+      <aside
+        className={`aa-sidebar ${mobileNavOpen ? 'aa-sidebar--open' : ''}`}
+        aria-label="Sidebar navigation"
+        id="aa-dashboard-nav"
+      >
         <div className="aa-brand">
-          <div className="aa-brand-badge" aria-hidden>
-            V
+          <div className="aa-brand-badge aa-brand-badge--image" aria-hidden>
+            <BrandLogo className="aa-brand-badge-img" width={36} height={36} />
           </div>
           <div className="aa-brand-title">
             VerifEye
@@ -215,24 +257,24 @@ function App() {
         <nav className="aa-sidebar-nav" aria-label="Primary navigation">
           <div className="aa-menu aa-menu--grouped">
             <SidebarSection title="Home">
-              <SidebarItem active={section === 'overview'} label="Overview" icon={<IconHome />} onClick={() => setSection('overview')} />
+              <SidebarItem active={section === 'overview'} label="Overview" icon={<IconHome />} onClick={() => selectSection('overview')} />
             </SidebarSection>
             <SidebarSection title="Safety">
-              <SidebarItem active={section === 'report'} label="Report" icon={<IconReport />} onClick={() => setSection('report')} />
-              <SidebarItem active={section === 'protection'} label="Protection" icon={<IconShield />} onClick={() => setSection('protection')} />
-              <SidebarItem active={section === 'scan'} label="Scan" icon={<IconScan />} onClick={() => setSection('scan')} />
-              <SidebarItem active={section === 'quarantine'} label="Quarantine" icon={<IconBox />} onClick={() => setSection('quarantine')} />
-              <SidebarItem active={section === 'safeBrowsing'} label="Safe Browsing" icon={<IconGlobe />} onClick={() => setSection('safeBrowsing')} />
-              <SidebarItem active={section === 'privacy'} label="Privacy audit" icon={<IconPrivacy />} onClick={() => setSection('privacy')} />
+              <SidebarItem active={section === 'report'} label="Report" icon={<IconReport />} onClick={() => selectSection('report')} />
+              <SidebarItem active={section === 'protection'} label="Protection" icon={<IconShield />} onClick={() => selectSection('protection')} />
+              <SidebarItem active={section === 'scan'} label="Scan" icon={<IconScan />} onClick={() => selectSection('scan')} />
+              <SidebarItem active={section === 'quarantine'} label="Quarantine" icon={<IconBox />} onClick={() => selectSection('quarantine')} />
+              <SidebarItem active={section === 'safeBrowsing'} label="Safe Browsing" icon={<IconGlobe />} onClick={() => selectSection('safeBrowsing')} />
+              <SidebarItem active={section === 'privacy'} label="Privacy audit" icon={<IconPrivacy />} onClick={() => selectSection('privacy')} />
             </SidebarSection>
             <SidebarSection title="Insights">
-              <SidebarItem active={section === 'updates'} label="Updates" icon={<IconChart />} onClick={() => setSection('updates')} />
-              <SidebarItem active={section === 'alerts'} label="Alerts" icon={<IconBell />} onClick={() => setSection('alerts')} />
-              <SidebarItem active={section === 'analytics'} label="Analytics" icon={<IconChart />} onClick={() => setSection('analytics')} />
-              <SidebarItem active={section === 'customers'} label="Customers" icon={<IconUsers />} onClick={() => setSection('customers')} />
+              <SidebarItem active={section === 'updates'} label="Updates" icon={<IconChart />} onClick={() => selectSection('updates')} />
+              <SidebarItem active={section === 'alerts'} label="Alerts" icon={<IconBell />} onClick={() => selectSection('alerts')} />
+              <SidebarItem active={section === 'analytics'} label="Analytics" icon={<IconChart />} onClick={() => selectSection('analytics')} />
+              <SidebarItem active={section === 'customers'} label="Customers" icon={<IconUsers />} onClick={() => selectSection('customers')} />
             </SidebarSection>
             <SidebarSection title="System">
-              <SidebarItem active={section === 'settings'} label="Settings" icon={<IconGear />} onClick={() => setSection('settings')} />
+              <SidebarItem active={section === 'settings'} label="Settings" icon={<IconGear />} onClick={() => selectSection('settings')} />
             </SidebarSection>
           </div>
         </nav>
@@ -247,12 +289,38 @@ function App() {
             Connect channels
           </button>
           <div className="aa-sidebar-cta-actions">
-            <button className="aa-ghost-btn" type="button" onClick={exitToLanding}>
+            <button
+              className="aa-ghost-btn"
+              type="button"
+              onClick={() => {
+                setMobileNavOpen(false)
+                exitToLanding()
+              }}
+            >
               Landing page
             </button>
-            <button className="aa-ghost-btn" type="button" onClick={signOut}>
+            <button
+              className="aa-ghost-btn"
+              type="button"
+              onClick={() => {
+                setMobileNavOpen(false)
+                signOut()
+              }}
+            >
               Sign out
             </button>
+            <a
+              className="aa-ghost-btn aa-apk-download"
+              href={
+                import.meta.env.VITE_APK_URL?.trim() ||
+                `${String(import.meta.env.BASE_URL || '/').replace(/\/$/, '')}/base.apk`
+              }
+              download={import.meta.env.VITE_APK_URL?.trim() ? undefined : 'VerifEye.apk'}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Download Android app (APK)
+            </a>
           </div>
         </div>
       </aside>
@@ -260,8 +328,20 @@ function App() {
       <main className="aa-main">
         <header className="aa-topbar">
           <div className="aa-topbar-left">
-            <div className="aa-topbar-kicker">{SECTION_HEAD[section].kicker}</div>
-            <h1 className="aa-topbar-title">{SECTION_HEAD[section].title}</h1>
+            <button
+              type="button"
+              className="aa-menu-toggle"
+              aria-label={mobileNavOpen ? 'Close navigation' : 'Open navigation'}
+              aria-expanded={mobileNavOpen}
+              aria-controls="aa-dashboard-nav"
+              onClick={() => setMobileNavOpen((o) => !o)}
+            >
+              <span className="aa-menu-toggle-bars" aria-hidden />
+            </button>
+            <div className="aa-topbar-titles">
+              <div className="aa-topbar-kicker">{SECTION_HEAD[section].kicker}</div>
+              <h1 className="aa-topbar-title">{SECTION_HEAD[section].title}</h1>
+            </div>
           </div>
           <div className="aa-topbar-chips" aria-label="Session metrics">
             <div className="aa-chip aa-chip--good">

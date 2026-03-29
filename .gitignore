@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# Android APK (often > GitHub 100MB limit). Keep locally in public/ for dev; or set VITE_APK_URL to a release URL.
+/base.apk
+public/base.apk
+
 # Gemini key for local demo (never commit)
 public/gemini-local.js
 

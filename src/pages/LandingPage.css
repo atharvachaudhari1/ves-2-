@@ -47,6 +47,18 @@
   font-size: 20px;
 }
 
+.lp-brand-badge--image {
+  padding: 5px;
+  background: #ffffff;
+}
+
+.lp-brand-badge-img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  display: block;
+}
+
 .lp-brand-text {
   font-family: var(--font-display, 'Archivo', sans-serif);
   font-weight: 900;
@@ -571,6 +583,32 @@
   margin: 0 0 18px;
   font-weight: 600;
   color: var(--nb-muted, #292524);
+}
+
+@media (max-width: 640px) {
+  .lp-inner {
+    padding: 16px max(14px, env(safe-area-inset-right)) 48px max(14px, env(safe-area-inset-left));
+  }
+
+  .lp-nav {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+    padding-bottom: 20px;
+  }
+
+  .lp-nav-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .lp-btn {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+    min-height: 48px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

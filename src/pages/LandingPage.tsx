@@ -1,3 +1,4 @@
+import { BrandLogo } from '../components/BrandLogo'
 import './LandingPage.css'
 
 type LandingPageProps = {
@@ -11,8 +12,8 @@ export function LandingPage({ onEnterApp, onEnterReport }: LandingPageProps) {
       <div className="lp-inner">
         <header className="lp-nav">
           <div className="lp-brand">
-            <div className="lp-brand-badge" aria-hidden>
-              V
+            <div className="lp-brand-badge lp-brand-badge--image" aria-hidden>
+              <BrandLogo className="lp-brand-badge-img" width={40} height={40} />
             </div>
             <div>
               <div className="lp-brand-text">VerifEye</div>

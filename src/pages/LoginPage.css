@@ -2,6 +2,7 @@
 
 .auth {
   min-height: 100svh;
+  min-height: 100dvh;
   background-color: var(--nb-bg-page, #060910);
   background-image:
     linear-gradient(rgba(0, 229, 200, 0.06) 1px, transparent 1px),
@@ -13,7 +14,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px 16px;
+  padding: max(24px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
 }
 
 .auth-panel {
@@ -45,6 +47,18 @@
   font-family: var(--font-display, 'Archivo', sans-serif);
   font-weight: 900;
   font-size: 18px;
+}
+
+.auth-brand-badge--image {
+  padding: 4px;
+  background: #ffffff;
+}
+
+.auth-brand-badge-img {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  display: block;
 }
 
 .auth-brand-text {
@@ -175,4 +189,18 @@
   background: rgba(0, 229, 200, 0.1);
   padding: 2px 6px;
   border-radius: 4px;
+}
+
+@media (max-width: 480px) {
+  .auth-panel {
+    padding: 22px 18px 26px;
+  }
+
+  .auth-title {
+    font-size: 1.25rem;
+  }
+
+  .auth-btn {
+    min-height: 48px;
+  }
 }
